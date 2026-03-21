@@ -26,6 +26,14 @@ async function syncPending() {
         continue;
       }
 
+      const body = (await response.json().catch(() => null)) as
+        | { ok?: boolean; persisted?: boolean }
+        | null;
+
+      if (!body?.ok || body.persisted === false) {
+        continue;
+      }
+
       markSubmissionAsSynced(item.id);
     } catch {
       // Keep item pending and retry on next connectivity change.
