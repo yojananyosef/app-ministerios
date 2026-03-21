@@ -92,13 +92,11 @@ export async function loginAccount(
     return { ok: false, message: "Ingresa tu nombre para continuar." };
   }
 
-  const adminUsername = process.env.ADMIN_USERNAME ?? "fundacionfe";
-  const adminPassword = process.env.ADMIN_PASSWORD ?? "admin2026";
+  const normalizedUsername = input.username.trim().toLowerCase();
+  const adminUsername = (process.env.ADMIN_USERNAME ?? "fundacionfe").trim().toLowerCase();
+  const adminPassword = (process.env.ADMIN_PASSWORD ?? "admin2026").trim();
 
-  if (
-    input.username.trim().toLowerCase() === adminUsername.toLowerCase() &&
-    input.password === adminPassword
-  ) {
+  if (normalizedUsername === adminUsername && input.password.trim() === adminPassword) {
     return {
       ok: true,
       stage: "admin-session",
@@ -111,7 +109,7 @@ export async function loginAccount(
     };
   }
 
-  const ministry = await findMinistryByUsername(input.username.trim().toLowerCase());
+  const ministry = await findMinistryByUsername(normalizedUsername);
   if (!ministry) {
     return { ok: false, message: "Usuario de ministerio no encontrado." };
   }
