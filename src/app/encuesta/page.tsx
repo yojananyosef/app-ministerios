@@ -189,6 +189,10 @@ export default function EncuestaPage() {
       if (!response.ok || !apiResult.ok || !apiResult.result) {
         throw new Error(apiResult.message ?? "Error al procesar resultados");
       }
+
+      if (apiResult.persisted === false) {
+        syncStatus = "pending";
+      }
     } catch (submitError) {
       apiResult = {
         ok: true,
