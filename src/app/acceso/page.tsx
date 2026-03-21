@@ -78,7 +78,7 @@ export default function AccesoPage() {
     if (result.stage === "done") {
       setSession(result.session);
       setIsSubmitting(false);
-      router.push("/admin");
+      window.location.assign("/admin");
       return;
     }
 
@@ -120,7 +120,7 @@ export default function AccesoPage() {
 
     setSession(result.session);
     setIsSubmitting(false);
-    router.push(role === "leader" ? "/lider" : "/encuesta");
+    window.location.assign(role === "leader" ? "/lider" : "/encuesta");
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {

@@ -48,7 +48,6 @@ export async function middleware(request: NextRequest) {
   const protectedApi = [
     "/api/survey/submit",
     "/api/admin/export",
-    "/api/auth/session",
     "/api/dashboard/summary",
     "/api/admin/ministries-access",
     "/api/results/me",
@@ -101,7 +100,6 @@ export const config = {
     "/lider/:path*",
     "/api/survey/submit",
     "/api/admin/export",
-    "/api/auth/session",
     "/api/dashboard/summary",
     "/api/admin/ministries-access",
     "/api/results/me",

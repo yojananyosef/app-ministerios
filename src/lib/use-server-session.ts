@@ -19,7 +19,10 @@ export function useServerSession(): SessionState {
 
     const load = async () => {
       try {
-        const response = await fetch("/api/auth/session", { cache: "no-store" });
+        const response = await fetch("/api/auth/session", {
+          cache: "no-store",
+          credentials: "include",
+        });
         if (!mounted) return;
 
         if (!response.ok) {
