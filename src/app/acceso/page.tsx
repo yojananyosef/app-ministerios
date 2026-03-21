@@ -17,6 +17,7 @@ export default function AccesoPage() {
   const [role, setRole] = useState<Role>("member");
   const [displayName, setDisplayName] = useState("");
   const [leaderPassword, setLeaderPassword] = useState("");
+  const [preAuthToken, setPreAuthToken] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -60,7 +61,7 @@ export default function AccesoPage() {
 
     const result = (await response.json().catch(() => null)) as
       | { ok: true; stage: "done"; session: UserSession }
-      | { ok: true; stage: "role-selection"; ministryName: string }
+      | { ok: true; stage: "role-selection"; ministryName: string; preAuthToken?: string }
       | { ok: false; message?: string }
       | null;
 
@@ -82,6 +83,7 @@ export default function AccesoPage() {
     }
 
     setMinistryName(result.ministryName);
+    setPreAuthToken(result.preAuthToken ?? "");
     setRole("member");
     setLeaderPassword("");
     setStep("role");
@@ -97,6 +99,7 @@ export default function AccesoPage() {
         step: "role",
         role,
         leaderPassword: role === "leader" ? leaderPassword : undefined,
+        preAuthToken,
       }),
     });
 
@@ -241,6 +244,7 @@ export default function AccesoPage() {
                   setStep("account");
                   setRole("member");
                   setLeaderPassword("");
+                  setPreAuthToken("");
                   setError("");
                 }}
                 className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-700"

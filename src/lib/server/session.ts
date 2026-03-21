@@ -62,6 +62,12 @@ export async function readPreAuthFromCookie(): Promise<PreAuthPayload | null> {
   const token = store.get(PREAUTH_COOKIE_NAME)?.value;
   if (!token) return null;
 
+  return readPreAuthFromToken(token);
+}
+
+export async function readPreAuthFromToken(token: string): Promise<PreAuthPayload | null> {
+  if (!token) return null;
+
   try {
     const verified = await jwtVerify(token, getSecret());
     const payload = verified.payload as PreAuthPayload;

@@ -4,6 +4,7 @@ import { activateRole, loginAccount } from "@/lib/auth";
 import { logAuditEvent } from "@/lib/server/audit";
 import {
   readPreAuthFromCookie,
+  readPreAuthFromToken,
   SESSION_COOKIE_NAME,
   SESSION_PREAUTH_COOKIE_NAME,
   signPreAuth,
@@ -21,6 +22,7 @@ const roleSchema = z.object({
   step: z.literal("role"),
   role: z.enum(["leader", "member"]),
   leaderPassword: z.string().optional(),
+  preAuthToken: z.string().optional(),
 });
 
 const loginSchema = z.union([accountSchema, roleSchema]);
@@ -78,6 +80,7 @@ export async function POST(request: Request) {
       ok: true,
       stage: "role-selection",
       ministryName: result.preAuth.ministryName,
+      preAuthToken,
     });
     response.cookies.set(SESSION_PREAUTH_COOKIE_NAME, preAuthToken, {
       httpOnly: true,
@@ -98,7 +101,12 @@ export async function POST(request: Request) {
     return response;
   }
 
-  const preAuth = await readPreAuthFromCookie();
+  const preAuthFromCookie = await readPreAuthFromCookie();
+  const preAuthFromBody = parse.data.preAuthToken
+    ? await readPreAuthFromToken(parse.data.preAuthToken)
+    : null;
+  const preAuth = preAuthFromCookie ?? preAuthFromBody;
+
   if (!preAuth) {
     return NextResponse.json(
       { ok: false, message: "Sesion de acceso expirada. Vuelve a iniciar sesion." },
