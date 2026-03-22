@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { FileSpreadsheet, FileText } from "lucide-react";
 import { AppHeader } from "@/components/app-header";
 import {
   DimensionBars,
@@ -72,9 +73,6 @@ export default function AdminPage() {
   });
   const [loadError, setLoadError] = useState("");
   const [selectedMinistryId, setSelectedMinistryId] = useState<string>("all");
-  const [dataConnection, setDataConnection] = useState<"connected" | "not-configured" | "error">(
-    "connected",
-  );
 
   useEffect(() => {
     if (isLoading) return;
@@ -107,15 +105,9 @@ export default function AdminPage() {
 
         setSummary(body.summary);
         setRows(body.rows);
-        setDataConnection("connected");
       } catch (error) {
         const message = error instanceof Error ? error.message : "Error al cargar dashboard.";
         setLoadError(message);
-        if (message.toLowerCase().includes("supabase no configurado")) {
-          setDataConnection("not-configured");
-        } else {
-          setDataConnection("error");
-        }
       }
     };
 
@@ -256,20 +248,13 @@ export default function AdminPage() {
     }
   };
 
-  const exportCsv = async () => {
-    try {
-      const response = await fetch("/api/admin/export?format=csv");
-      if (!response.ok) throw new Error("Export backend no disponible");
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "resultados_ministerios.csv";
-      anchor.click();
-      URL.revokeObjectURL(url);
-    } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "No se pudo exportar CSV.");
-    }
+  const triggerDownload = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
   };
 
   const exportXlsx = async () => {
@@ -277,14 +262,20 @@ export default function AdminPage() {
       const response = await fetch("/api/admin/export?format=xlsx");
       if (!response.ok) throw new Error("Export backend no disponible");
       const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "resultados_ministerios.xlsx";
-      anchor.click();
-      URL.revokeObjectURL(url);
+      triggerDownload(blob, "reporte_ministerios_detallado.xlsx");
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "No se pudo exportar XLSX.");
+    }
+  };
+
+  const exportPdf = async () => {
+    try {
+      const response = await fetch("/api/admin/export?format=pdf");
+      if (!response.ok) throw new Error("Export backend no disponible");
+      const blob = await response.blob();
+      triggerDownload(blob, "reporte_ministerios_detallado.pdf");
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "No se pudo exportar PDF.");
     }
   };
 
@@ -378,18 +369,20 @@ export default function AdminPage() {
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Button
               type="button"
-              onClick={exportCsv}
+              onClick={exportPdf}
+              variant="outline"
               className="rounded-full"
             >
-              Exportar CSV
+              <FileText className="size-4" />
+              Exportar PDF Pro
             </Button>
             <Button
               type="button"
-              variant="outline"
               onClick={exportXlsx}
               className="rounded-full"
             >
-              Exportar XLSX
+              <FileSpreadsheet className="size-4" />
+              Exportar XLSX Pro
             </Button>
           </div>
 
@@ -400,7 +393,6 @@ export default function AdminPage() {
                   <TableHead>Fecha</TableHead>
                   <TableHead>Ministerio</TableHead>
                   <TableHead>Participante</TableHead>
-                  <TableHead>Sync</TableHead>
                   <TableHead>Min</TableHead>
                   <TableHead>Mis</TableHead>
                   <TableHead>Ges</TableHead>
@@ -414,11 +406,6 @@ export default function AdminPage() {
                     <TableCell>{new Date(item.createdAt).toLocaleString()}</TableCell>
                     <TableCell>{item.ministryName}</TableCell>
                     <TableCell>{item.participant}</TableCell>
-                    <TableCell>
-                      <Badge className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100">
-                        DB
-                      </Badge>
-                    </TableCell>
                     <TableCell className="font-semibold">{item.dimensionScores.ministerio ?? 0}</TableCell>
                     <TableCell className="font-semibold">{item.dimensionScores.mision ?? 0}</TableCell>
                     <TableCell className="font-semibold">{item.dimensionScores.gestion ?? 0}</TableCell>
