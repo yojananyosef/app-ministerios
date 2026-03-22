@@ -21,6 +21,12 @@ const bodyFont = Nunito({
 export const metadata: Metadata = {
   title: "App Ministerios MVP",
   description: "Diagnostico integral para ministerios de apoyo",
+  viewport: {
+    width: "device-width",
+    initialScale: 1,
+    minimumScale: 1,
+    maximumScale: 1,
+  },
 };
 
 export default function RootLayout({

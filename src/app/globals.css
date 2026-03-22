@@ -134,11 +134,25 @@ body {
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    min-width: 0;
   }
+
+  html,
+  body {
+    width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
   body {
     @apply bg-background text-foreground;
   }
   html {
     @apply font-sans;
+  }
+
+  .container {
+    @apply mx-auto w-full px-4 sm:px-6 lg:px-8;
+    max-width: 100%;
   }
 }

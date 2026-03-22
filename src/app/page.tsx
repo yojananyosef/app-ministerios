@@ -23,8 +23,8 @@ export default function Home() {
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-background">
       <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-sky-300/30 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-24 right-[-40px] h-80 w-80 rounded-full bg-emerald-200/35 blur-3xl" />
-      <main className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-10 sm:px-6 lg:py-14">
-        <section className="grid gap-8 rounded-3xl border border-border bg-card/90 p-6 shadow-xl shadow-primary/10 sm:p-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+      <main className="relative mx-auto flex w-full max-w-screen-xl flex-1 flex-col px-4 py-10 sm:px-6 lg:py-14">
+        <section className="grid gap-8 rounded-3xl border border-border bg-card/90 p-4 sm:p-6 md:p-8 shadow-xl shadow-primary/10 lg:grid-cols-2 lg:items-center">
           <div>
             <Badge className="mb-4 rounded-full bg-primary/15 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.18em] text-primary hover:bg-primary/15">
               Plataforma de Evaluacion Ministerial
