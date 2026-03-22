@@ -41,6 +41,14 @@ export const MINISTRIES: Ministry[] = [
     leaderPin: "5050",
     leaderDetailedEnabled: false,
   },
+  {
+    id: "puma",
+    name: "Puma",
+    username: "puma",
+    sharedPassword: "puma123",
+    leaderPin: "4040",
+    leaderDetailedEnabled: false,
+  },
 ];
 
 export const DEMOGRAPHIC_QUESTIONS: DemographicQuestion[] = [

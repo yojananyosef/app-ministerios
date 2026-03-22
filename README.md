@@ -61,6 +61,10 @@ Ya implementado en esta iteracion:
 		- Usuario: consultoriobiblico
 		- Clave principal: cb123
 		- PIN lider: 5050
+	- Puma:
+		- Usuario: puma
+		- Clave principal: puma123
+		- PIN lider: 4040
 
 Nota: si defines ADMIN_PASSWORD en variables de entorno, ese valor reemplaza la clave admin anterior.
 
