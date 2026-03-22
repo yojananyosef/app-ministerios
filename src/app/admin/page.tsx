@@ -298,22 +298,6 @@ export default function AdminPage() {
             Vision general de avances, participacion y resultados por ministerio.
           </p>
 
-          <div className="mt-4">
-            {dataConnection === "connected" ? (
-              <Badge className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100">
-                Base central conectada
-              </Badge>
-            ) : dataConnection === "not-configured" ? (
-              <Badge className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 hover:bg-amber-100">
-                Base central no configurada en este entorno
-              </Badge>
-            ) : (
-              <Badge className="rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-800 hover:bg-rose-100">
-                Problema al consultar la base central
-              </Badge>
-            )}
-          </div>
-
           <div className="mt-5">
             <SectionCards
               totalResponses={filteredSummary.totalResponses}

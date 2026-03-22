@@ -6,7 +6,6 @@ import { AppHeader } from "@/components/app-header";
 import { compareSurveyResults, getDimensionLabel } from "@/lib/scoring";
 import { getLastSubmission, getSubmissions } from "@/lib/storage";
 import type { SurveyResult } from "@/lib/types";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -238,20 +237,6 @@ export default function ResultadoPage() {
               >
                 Limpiar filtros
               </Button>
-            </div>
-
-            <div className="mt-3">
-              <Badge
-                className={
-                  submission.syncStatus === "synced"
-                    ? "rounded-full bg-emerald-600 text-white hover:bg-emerald-600"
-                    : "rounded-full bg-amber-600 text-white hover:bg-amber-600"
-                }
-              >
-                {submission.syncStatus === "synced"
-                  ? "Sincronizado"
-                  : "Pendiente de sincronizacion"}
-              </Badge>
             </div>
 
             <Card className="mt-6 bg-primary text-primary-foreground">

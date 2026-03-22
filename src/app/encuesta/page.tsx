@@ -365,7 +365,7 @@ export default function EncuestaPage() {
               variant="outline"
               onClick={handlePreviousStep}
               disabled={currentStep === 0 || isSubmitting}
-              className="w-full rounded-xl"
+              className="w-full rounded-xl sm:w-auto sm:flex-1"
             >
               Anterior
             </Button>
@@ -375,7 +375,7 @@ export default function EncuestaPage() {
                 type="button"
                 onClick={handleNextStep}
                 disabled={isSubmitting}
-                className="w-full rounded-xl text-sm font-extrabold uppercase tracking-wide"
+                className="w-full rounded-xl text-sm font-extrabold uppercase tracking-wide sm:w-auto sm:flex-1"
               >
                 Siguiente
               </Button>
@@ -384,7 +384,7 @@ export default function EncuestaPage() {
                 type="button"
                 onClick={handleSubmit}
                 disabled={isSubmitting}
-                className="w-full rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 px-4 py-3 text-sm font-extrabold uppercase tracking-wide text-white transition hover:from-cyan-700 hover:to-teal-700"
+                className="w-full rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 px-4 py-3 text-sm font-extrabold uppercase tracking-wide text-white transition hover:from-cyan-700 hover:to-teal-700 sm:w-auto sm:flex-1"
               >
                 {isSubmitting ? "Enviando..." : "Finalizar evaluacion"}
               </Button>
