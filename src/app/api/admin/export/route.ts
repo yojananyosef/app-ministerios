@@ -369,7 +369,7 @@ export async function GET(request: Request) {
       details: { rows: records.length, detailed: session.role === "admin" },
     });
 
-    return new NextResponse(Buffer.from(pdfBytes), {
+    return new Response(new Blob([pdfBytes], { type: "application/pdf" }), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
@@ -389,14 +389,19 @@ export async function GET(request: Request) {
       details: { rows: records.length, detailed: session.role === "admin" },
     });
 
-    return new NextResponse(buffer, {
+    return new Response(
+      new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      {
       status: 200,
       headers: {
         "Content-Type":
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "Content-Disposition": "attachment; filename=reporte_ministerios_detallado.xlsx",
       },
-    });
+      },
+    );
   }
 
   return NextResponse.json(
