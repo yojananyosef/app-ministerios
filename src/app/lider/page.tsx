@@ -4,6 +4,17 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { DimensionBars, RecentTrendChart } from "@/components/dashboard-charts";
+import { SectionCards } from "@/components/section-cards";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useServerSession } from "@/lib/use-server-session";
 
 type DashboardRow = {
@@ -108,67 +119,73 @@ export default function LiderPage() {
   }, [rows]);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-background">
       <AppHeader />
       <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <h1 className="text-3xl font-black text-slate-900">Panel de Lider</h1>
-          <p className="mt-2 text-sm text-slate-600">
+        <section className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
+          <h1 className="text-3xl font-black text-foreground">Panel de Lider</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             Vision general del ministerio {session?.ministryName ?? "sin sesion"}.
           </p>
 
           <div className="mt-4">
             {dataConnection === "connected" ? (
-              <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+              <Badge className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100">
                 Base central conectada
-              </span>
+              </Badge>
             ) : dataConnection === "not-configured" ? (
-              <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
+              <Badge className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 hover:bg-amber-100">
                 Base central no configurada en este entorno
-              </span>
+              </Badge>
             ) : (
-              <span className="inline-flex rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-800">
+              <Badge className="rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-800 hover:bg-rose-100">
                 Problema al consultar la base central
-              </span>
+              </Badge>
             )}
           </div>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <article className="rounded-2xl bg-slate-900 p-4 text-white">
-              <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">Respuestas del ministerio</p>
-              <p className="mt-2 text-3xl font-black">{summary.totalResponses}</p>
-            </article>
-            <article className="rounded-2xl bg-cyan-100 p-4 text-cyan-900">
-              <p className="text-xs font-bold uppercase tracking-wider">Promedio global</p>
-              <p className="mt-2 text-3xl font-black">{summary.avgGlobal}</p>
-            </article>
+          <div className="mt-5">
+            <SectionCards
+              totalResponses={summary.totalResponses}
+              avgGlobal={summary.avgGlobal}
+              activeMinistries={summary.activeMinistries}
+              selectedLabel={session?.ministryName ?? "Ministerio"}
+            />
           </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-4">
-            <article className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Ministerio</p>
-              <p className="mt-1 text-lg font-black text-slate-900">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Ministerio</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0 text-lg font-black">
                 {summary.dimensionAverages?.ministerio ?? 0}/24
-              </p>
-            </article>
-            <article className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Mision</p>
-              <p className="mt-1 text-lg font-black text-slate-900">
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Mision</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0 text-lg font-black">
                 {summary.dimensionAverages?.mision ?? 0}/24
-              </p>
-            </article>
-            <article className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Gestion</p>
-              <p className="mt-1 text-lg font-black text-slate-900">
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Gestion</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0 text-lg font-black">
                 {summary.dimensionAverages?.gestion ?? 0}/24
-              </p>
-            </article>
-            <article className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Espiritualidad</p>
-              <p className="mt-1 text-lg font-black text-slate-900">
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Espiritualidad</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0 text-lg font-black">
                 {summary.dimensionAverages?.espiritualidad ?? 0}/24
-              </p>
-            </article>
+              </CardContent>
+            </Card>
           </div>
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -186,31 +203,31 @@ export default function LiderPage() {
           </div>
 
           {loadError && (
-            <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
+            <p className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-semibold text-destructive">
               {loadError}
             </p>
           )}
 
           {permissions.detailedView ? (
             <div className="mt-6 overflow-x-auto">
-              <table className="min-w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-2 pr-3">Fecha</th>
-                    <th className="py-2 pr-3">Participante</th>
-                    <th className="py-2 pr-3">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table>
+                <TableHeader>
+                  <TableRow className="text-muted-foreground">
+                    <TableHead>Fecha</TableHead>
+                    <TableHead>Participante</TableHead>
+                    <TableHead>Total</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {rows.map((item) => (
-                    <tr key={item.id} className="border-b border-slate-100">
-                      <td className="py-2 pr-3">{new Date(item.createdAt).toLocaleString()}</td>
-                      <td className="py-2 pr-3">{item.participant}</td>
-                      <td className="py-2 pr-3 font-bold">{item.totalScore}</td>
-                    </tr>
+                    <TableRow key={item.id}>
+                      <TableCell>{new Date(item.createdAt).toLocaleString()}</TableCell>
+                      <TableCell>{item.participant}</TableCell>
+                      <TableCell className="font-bold">{item.totalScore}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           ) : (
             <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">

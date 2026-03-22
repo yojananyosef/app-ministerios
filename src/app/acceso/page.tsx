@@ -3,6 +3,11 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { setSession } from "@/lib/storage";
 import { useServerSession } from "@/lib/use-server-session";
 import type { Role, UserSession } from "@/lib/types";
@@ -136,110 +141,118 @@ export default function AccesoPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-background">
       <AppHeader />
       <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-lg shadow-slate-900/5 sm:p-8">
-          <h1 className="text-3xl font-black text-slate-900">Acceso por Ministerio</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Ingresa con los datos entregados a tu ministerio.
-          </p>
+        <Card className="border-border/80 shadow-lg shadow-primary/5">
+          <CardHeader>
+            <CardTitle className="text-3xl font-black">Acceso por Ministerio</CardTitle>
+            <CardDescription>
+              Ingresa con los datos entregados a tu ministerio.
+            </CardDescription>
+          </CardHeader>
 
-          <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+          <CardContent>
+            <form className="space-y-4" onSubmit={handleSubmit}>
             {step === "account" ? (
               <>
-                <label className="block">
-                  <span className="mb-1 block text-sm font-bold text-slate-700">Usuario</span>
-                  <input
+                <div className="grid gap-2">
+                  <Label htmlFor="username">Usuario</Label>
+                  <Input
+                    id="username"
                     value={username}
                     onChange={(event) => setUsername(event.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                     placeholder="Ej: manosalaobra, aproas, fundacionfe"
                   />
-                </label>
+                </div>
 
-                <label className="block">
-                  <span className="mb-1 block text-sm font-bold text-slate-700">Contrasena principal</span>
-                  <input
+                <div className="grid gap-2">
+                  <Label htmlFor="main-password">Contrasena principal</Label>
+                  <Input
+                    id="main-password"
                     type="password"
                     value={accountPassword}
                     onChange={(event) => setAccountPassword(event.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                     placeholder="Ingresa tu contrasena"
                   />
-                </label>
+                </div>
               </>
             ) : (
               <>
-                <div className="rounded-2xl border border-cyan-200 bg-cyan-50 px-3 py-2 text-sm font-semibold text-cyan-900">
+                <div className="rounded-xl border border-primary/20 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary">
                   Ministerio autenticado: {ministryName}
                 </div>
 
-                <label className="block">
-                  <span className="mb-1 block text-sm font-bold text-slate-700">Categoria de acceso</span>
-                  <select
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                <div className="grid gap-2">
+                  <Label htmlFor="access-role">Categoria de acceso</Label>
+                  <Select
                     value={role}
-                    onChange={(event) => setRole(event.target.value as Role)}
+                    onValueChange={(value) => setRole(value as Role)}
                   >
-                    <option value="member">Miembro</option>
-                    <option value="leader">Lider</option>
-                  </select>
-                </label>
+                    <SelectTrigger id="access-role" className="w-full">
+                      <SelectValue placeholder="Selecciona categoria" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="member">Miembro</SelectItem>
+                      <SelectItem value="leader">Lider</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
 
                 {role === "leader" && (
-                  <label className="block">
-                    <span className="mb-1 block text-sm font-bold text-slate-700">Clave de lider</span>
-                    <input
+                  <div className="grid gap-2">
+                    <Label htmlFor="leader-pin">Clave de lider</Label>
+                    <Input
+                      id="leader-pin"
                       type="password"
                       value={leaderPassword}
                       onChange={(event) => setLeaderPassword(event.target.value)}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                       placeholder="Activa rol lider con tu PIN"
                     />
-                  </label>
+                  </div>
                 )}
               </>
             )}
 
-            <label className="block">
-              <span className="mb-1 block text-sm font-bold text-slate-700">Nombre</span>
-              <input
+            <div className="grid gap-2">
+              <Label htmlFor="display-name">Nombre</Label>
+              <Input
+                id="display-name"
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
                 disabled={step === "role"}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 placeholder="Ej: Maria Gonzalez"
               />
-            </label>
+            </div>
 
-            <p className="mt-1 block text-xs text-slate-500">{helpText}</p>
+            <p className="mt-1 block text-xs text-muted-foreground">{helpText}</p>
 
             {error && (
-              <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
+              <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm font-semibold text-destructive">
                 {error}
               </p>
             )}
 
-            <button
+            <Button
               type="submit"
               disabled={
                 isSubmitting ||
                 (step === "account" && (!username || !accountPassword || !displayName)) ||
                 (step === "role" && role === "leader" && !leaderPassword)
               }
-              className="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-extrabold uppercase tracking-wide text-white transition hover:bg-slate-700"
+              className="w-full"
             >
               {isSubmitting
                 ? "Ingresando..."
                 : step === "account"
                   ? "Continuar"
                   : "Activar acceso"}
-            </button>
+            </Button>
 
             {step === "role" && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => {
                   setStep("account");
                   setRole("member");
@@ -247,13 +260,14 @@ export default function AccesoPage() {
                   setPreAuthToken("");
                   setError("");
                 }}
-                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-700"
+                className="w-full"
               >
                 Volver al login principal
-              </button>
+              </Button>
             )}
-          </form>
-        </section>
+            </form>
+          </CardContent>
+        </Card>
       </main>
     </div>
   );

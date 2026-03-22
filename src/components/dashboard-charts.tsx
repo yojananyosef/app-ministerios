@@ -1,5 +1,14 @@
 "use client";
 
+import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
+
 type DimensionAverages = {
   ministerio: number;
   mision: number;
@@ -39,9 +48,11 @@ const DIMENSION_LABELS: Array<{ key: keyof DimensionAverages; label: string; col
 
 export function DimensionBars({ values }: DimensionBarsProps) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4">
-      <h3 className="text-sm font-extrabold text-slate-900">Promedio por area</h3>
-      <div className="mt-4 space-y-3">
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-sm font-extrabold">Promedio por area</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
         {DIMENSION_LABELS.map((item) => {
           const rawValue = values[item.key] ?? 0;
           const value = Math.max(0, Math.min(24, rawValue));
@@ -58,8 +69,8 @@ export function DimensionBars({ values }: DimensionBarsProps) {
             </div>
           );
         })}
-      </div>
-    </section>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -68,12 +79,15 @@ export function MinistryDistributionChart({ items }: MinistryDistributionChartPr
   const top = sorted[0]?.total ?? 0;
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4">
-      <h3 className="text-sm font-extrabold text-slate-900">Participacion por ministerio</h3>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-sm font-extrabold">Participacion por ministerio</CardTitle>
+      </CardHeader>
+      <CardContent>
       {sorted.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-500">Aun no hay respuestas registradas.</p>
+        <p className="text-sm text-muted-foreground">Aun no hay respuestas registradas.</p>
       ) : (
-        <div className="mt-4 space-y-3">
+        <div className="space-y-3">
           {sorted.map((item) => {
             const width = top ? Math.max(8, Math.round((item.total / top) * 100)) : 0;
             return (
@@ -93,49 +107,69 @@ export function MinistryDistributionChart({ items }: MinistryDistributionChartPr
           })}
         </div>
       )}
-    </section>
+      </CardContent>
+    </Card>
   );
 }
 
 export function RecentTrendChart({ points, maxScore }: RecentTrendChartProps) {
-  const width = 100;
-  const height = 44;
-  const safeMax = maxScore > 0 ? maxScore : 1;
+  const safeMax = maxScore > 0 ? maxScore : 96;
+  const chartData = points.map((point) => ({
+    label: point.label,
+    score: Math.max(0, Math.min(safeMax, point.score)),
+  }));
 
-  const path = points
-    .map((point, index) => {
-      const x = points.length <= 1 ? width / 2 : (index / (points.length - 1)) * width;
-      const y = height - (Math.max(0, Math.min(safeMax, point.score)) / safeMax) * height;
-      return `${x},${y}`;
-    })
-    .join(" ");
+  const chartConfig = {
+    score: {
+      label: "Puntaje",
+      color: "var(--chart-4)",
+    },
+  } satisfies ChartConfig;
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4">
-      <h3 className="text-sm font-extrabold text-slate-900">Tendencia reciente del puntaje</h3>
-      {points.length < 2 ? (
-        <p className="mt-3 text-sm text-slate-500">Se necesitan al menos 2 respuestas para ver tendencia.</p>
-      ) : (
-        <>
-          <div className="mt-3 rounded-xl bg-slate-50 p-3">
-            <svg viewBox="0 0 100 44" className="h-24 w-full" aria-hidden>
-              <polyline
-                points={path}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                className="text-sky-600"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
-          <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-            <span>{points[0].label}</span>
-            <span>{points[points.length - 1].label}</span>
-          </div>
-        </>
-      )}
-    </section>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-sm font-extrabold">Tendencia reciente del puntaje</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {chartData.length < 2 ? (
+          <p className="text-sm text-muted-foreground">
+            Se necesitan al menos 2 respuestas para ver tendencia.
+          </p>
+        ) : (
+          <>
+            <ChartContainer config={chartConfig} className="h-[220px] w-full">
+              <AreaChart
+                accessibilityLayer
+                data={chartData}
+                margin={{ left: 12, right: 12, top: 4, bottom: 4 }}
+              >
+                <CartesianGrid vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                  minTickGap={24}
+                />
+                <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="line" />} />
+                <Area
+                  dataKey="score"
+                  type="natural"
+                  fill="var(--color-score)"
+                  fillOpacity={0.25}
+                  stroke="var(--color-score)"
+                  strokeWidth={2}
+                />
+              </AreaChart>
+            </ChartContainer>
+            <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+              <span>{chartData[0].label}</span>
+              <span>{chartData[chartData.length - 1].label}</span>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }

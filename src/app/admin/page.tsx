@@ -8,6 +8,24 @@ import {
   MinistryDistributionChart,
   RecentTrendChart,
 } from "@/components/dashboard-charts";
+import { SectionCards } from "@/components/section-cards";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useServerSession } from "@/lib/use-server-session";
 
 type DashboardRow = {
@@ -271,64 +289,64 @@ export default function AdminPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-background">
       <AppHeader />
       <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <h1 className="text-3xl font-black text-slate-900">Dashboard Administrador</h1>
-          <p className="mt-2 text-sm text-slate-600">
+        <section className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
+          <h1 className="text-3xl font-black text-foreground">Dashboard Administrador</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             Vision general de avances, participacion y resultados por ministerio.
           </p>
 
           <div className="mt-4">
             {dataConnection === "connected" ? (
-              <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+              <Badge className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100">
                 Base central conectada
-              </span>
+              </Badge>
             ) : dataConnection === "not-configured" ? (
-              <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
+              <Badge className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 hover:bg-amber-100">
                 Base central no configurada en este entorno
-              </span>
+              </Badge>
             ) : (
-              <span className="inline-flex rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-800">
+              <Badge className="rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-800 hover:bg-rose-100">
                 Problema al consultar la base central
-              </span>
+              </Badge>
             )}
           </div>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            <article className="rounded-2xl bg-slate-900 p-4 text-white">
-              <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">Respuestas</p>
-              <p className="mt-2 text-3xl font-black">{filteredSummary.totalResponses}</p>
-            </article>
-            <article className="rounded-2xl bg-emerald-100 p-4 text-emerald-900">
-              <p className="text-xs font-bold uppercase tracking-wider">Promedio global</p>
-              <p className="mt-2 text-3xl font-black">{filteredSummary.avgGlobal}</p>
-            </article>
-            <article className="rounded-2xl bg-amber-100 p-4 text-amber-900">
-              <p className="text-xs font-bold uppercase tracking-wider">Ministerios activos</p>
-              <p className="mt-2 text-3xl font-black">{filteredSummary.activeMinistries}</p>
-            </article>
+          <div className="mt-5">
+            <SectionCards
+              totalResponses={filteredSummary.totalResponses}
+              avgGlobal={filteredSummary.avgGlobal}
+              activeMinistries={filteredSummary.activeMinistries}
+              selectedLabel={
+                selectedMinistryId === "all"
+                  ? "Todos los ministerios"
+                  : (ministryOptions.find((item) => item.id === selectedMinistryId)?.name ??
+                    "Ministerio")
+              }
+            />
           </div>
 
-          <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+          <div className="mt-5 rounded-2xl border border-border bg-muted/40 p-4">
+            <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
               Filtro de ministerio
             </label>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
-              <select
-                value={selectedMinistryId}
-                onChange={(event) => setSelectedMinistryId(event.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 sm:max-w-sm"
-              >
-                <option value="all">Todos los ministerios</option>
-                {ministryOptions.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-              <p className="text-sm text-slate-600">
+              <Select value={selectedMinistryId} onValueChange={setSelectedMinistryId}>
+                <SelectTrigger className="w-full sm:max-w-sm">
+                  <SelectValue placeholder="Selecciona ministerio" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos los ministerios</SelectItem>
+                  {ministryOptions.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {item.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-sm text-muted-foreground">
                 {selectedMinistryId === "all"
                   ? "Mostrando panorama general de todos los ministerios."
                   : "Mostrando detalle del ministerio seleccionado."}
@@ -368,127 +386,122 @@ export default function AdminPage() {
           </div>
 
           {loadError && (
-            <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
+            <p className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-semibold text-destructive">
               {loadError}
             </p>
           )}
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <button
+            <Button
               type="button"
               onClick={exportCsv}
-              className="rounded-full bg-slate-900 px-5 py-2 text-sm font-bold text-white"
+              className="rounded-full"
             >
               Exportar CSV
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="outline"
               onClick={exportXlsx}
-              className="rounded-full border border-slate-300 bg-white px-5 py-2 text-sm font-bold text-slate-800"
+              className="rounded-full"
             >
               Exportar XLSX
-            </button>
+            </Button>
           </div>
 
           <div className="mt-6 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 text-slate-500">
-                  <th className="py-2 pr-3">Fecha</th>
-                  <th className="py-2 pr-3">Ministerio</th>
-                  <th className="py-2 pr-3">Participante</th>
-                  <th className="py-2 pr-3">Sync</th>
-                  <th className="py-2 pr-3">Min</th>
-                  <th className="py-2 pr-3">Mis</th>
-                  <th className="py-2 pr-3">Ges</th>
-                  <th className="py-2 pr-3">Esp</th>
-                  <th className="py-2 pr-3">Total</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow className="text-muted-foreground">
+                  <TableHead>Fecha</TableHead>
+                  <TableHead>Ministerio</TableHead>
+                  <TableHead>Participante</TableHead>
+                  <TableHead>Sync</TableHead>
+                  <TableHead>Min</TableHead>
+                  <TableHead>Mis</TableHead>
+                  <TableHead>Ges</TableHead>
+                  <TableHead>Esp</TableHead>
+                  <TableHead>Total</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {filteredRows.map((item) => (
-                  <tr key={item.id} className="border-b border-slate-100">
-                    <td className="py-2 pr-3">{new Date(item.createdAt).toLocaleString()}</td>
-                    <td className="py-2 pr-3">{item.ministryName}</td>
-                    <td className="py-2 pr-3">{item.participant}</td>
-                    <td className="py-2 pr-3">
-                      <span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-800">
+                  <TableRow key={item.id}>
+                    <TableCell>{new Date(item.createdAt).toLocaleString()}</TableCell>
+                    <TableCell>{item.ministryName}</TableCell>
+                    <TableCell>{item.participant}</TableCell>
+                    <TableCell>
+                      <Badge className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100">
                         DB
-                      </span>
-                    </td>
-                    <td className="py-2 pr-3 font-semibold text-slate-700">
-                      {item.dimensionScores.ministerio ?? 0}
-                    </td>
-                    <td className="py-2 pr-3 font-semibold text-slate-700">
-                      {item.dimensionScores.mision ?? 0}
-                    </td>
-                    <td className="py-2 pr-3 font-semibold text-slate-700">
-                      {item.dimensionScores.gestion ?? 0}
-                    </td>
-                    <td className="py-2 pr-3 font-semibold text-slate-700">
-                      {item.dimensionScores.espiritualidad ?? 0}
-                    </td>
-                    <td className="py-2 pr-3 font-bold">{item.totalScore}</td>
-                  </tr>
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="font-semibold">{item.dimensionScores.ministerio ?? 0}</TableCell>
+                    <TableCell className="font-semibold">{item.dimensionScores.mision ?? 0}</TableCell>
+                    <TableCell className="font-semibold">{item.dimensionScores.gestion ?? 0}</TableCell>
+                    <TableCell className="font-semibold">{item.dimensionScores.espiritualidad ?? 0}</TableCell>
+                    <TableCell className="font-bold">{item.totalScore}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
 
-          <section className="mt-8 rounded-2xl border border-slate-200 p-4 sm:p-5">
-            <h2 className="text-lg font-extrabold text-slate-900">
+          <section className="mt-8 rounded-2xl border border-border p-4 sm:p-5">
+            <h2 className="text-lg font-extrabold text-foreground">
               Permisos de detalle para lideres
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-muted-foreground">
               Como administrador de Fundacion Fe, habilitas si cada lider puede ver panel detallado de su ministerio.
             </p>
 
             <div className="mt-4 overflow-x-auto">
-              <table className="min-w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-2 pr-3">Ministerio</th>
-                    <th className="py-2 pr-3">Usuario</th>
-                    <th className="py-2 pr-3">Detalle lider</th>
-                    <th className="py-2 pr-3">Accion</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table>
+                <TableHeader>
+                  <TableRow className="text-muted-foreground">
+                    <TableHead>Ministerio</TableHead>
+                    <TableHead>Usuario</TableHead>
+                    <TableHead>Detalle lider</TableHead>
+                    <TableHead>Accion</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {ministriesAccess.map((item) => (
-                    <tr key={item.id} className="border-b border-slate-100">
-                      <td className="py-2 pr-3 font-semibold text-slate-800">{item.name}</td>
-                      <td className="py-2 pr-3 text-slate-600">{item.username}</td>
-                      <td className="py-2 pr-3">
-                        <span
-                          className={`rounded-full px-2 py-1 text-xs font-bold ${
+                    <TableRow key={item.id}>
+                      <TableCell className="font-semibold">{item.name}</TableCell>
+                      <TableCell className="text-muted-foreground">{item.username}</TableCell>
+                      <TableCell>
+                        <Badge
+                          className={
                             item.leaderDetailedEnabled
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-slate-200 text-slate-700"
-                          }`}
+                              ? "rounded-full bg-emerald-100 text-emerald-800 hover:bg-emerald-100"
+                              : "rounded-full bg-secondary text-secondary-foreground hover:bg-secondary"
+                          }
                         >
                           {item.leaderDetailedEnabled ? "Habilitado" : "General"}
-                        </span>
-                      </td>
-                      <td className="py-2 pr-3">
-                        <button
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="sm"
                           disabled={isUpdatingAccess === item.id}
                           onClick={() =>
                             toggleLeaderDetail(item.id, item.leaderDetailedEnabled)
                           }
-                          className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700"
+                          className="rounded-full"
                         >
                           {isUpdatingAccess === item.id
                             ? "Guardando..."
                             : item.leaderDetailedEnabled
                               ? "Pasar a General"
                               : "Habilitar Detalle"}
-                        </button>
-                      </td>
-                    </tr>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </section>
         </section>

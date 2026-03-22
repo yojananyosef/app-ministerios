@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { calculateSurveyResult } from "@/lib/scoring";
 import { getDimensionLabel } from "@/lib/scoring";
 import { DEMOGRAPHIC_QUESTIONS, SURVEY_QUESTIONS } from "@/lib/survey-data";
@@ -233,49 +235,50 @@ export default function EncuestaPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#ecfeff_0%,_#f8fafc_35%,_#ffffff_100%)]">
+    <div className="min-h-screen bg-background">
       <AppHeader />
       <main className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
-        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-cyan-900/10 sm:p-7">
+        <section className="rounded-3xl border border-border bg-card p-5 shadow-xl shadow-primary/10 sm:p-7">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-cyan-700">
+              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-primary">
                 {phaseLabel}
               </p>
-              <h1 className="text-2xl font-black text-slate-900 sm:text-3xl">
+              <h1 className="text-2xl font-black text-foreground sm:text-3xl">
                 Ruta de Evaluacion
               </h1>
             </div>
-            <div className="rounded-2xl bg-slate-900 px-3 py-2 text-center text-white">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">Paso</p>
+            <div className="rounded-2xl bg-primary px-3 py-2 text-center text-primary-foreground">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-primary-foreground/80">Paso</p>
               <p className="text-lg font-black">
                 {currentStep + 1}/{totalSteps}
               </p>
             </div>
           </div>
 
-          <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-slate-200">
+          <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-cyan-500 via-sky-500 to-teal-500 transition-all duration-300"
+              className="h-full rounded-full bg-gradient-to-r from-primary via-chart-3 to-chart-2 transition-all duration-300"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
 
-          <p className="mt-3 text-sm font-semibold text-slate-700">{encouragement}</p>
+          <p className="mt-3 text-sm font-semibold text-muted-foreground">{encouragement}</p>
 
           {activeStep?.type === "demographic" && (
-            <article className="mt-6 rounded-2xl border border-cyan-200 bg-cyan-50/60 p-4 sm:p-5">
-              <p className="text-xs font-bold uppercase tracking-wider text-cyan-700">
+            <article className="mt-6 rounded-2xl border border-border bg-muted/40 p-4 sm:p-5">
+              <p className="text-xs font-bold uppercase tracking-wider text-primary">
                 Contexto previo
               </p>
-              <h2 className="mt-2 text-lg font-extrabold text-slate-900">{activeStep.label}</h2>
+              <h2 className="mt-2 text-lg font-extrabold text-foreground">{activeStep.label}</h2>
               <div className="mt-4 grid gap-2">
                 {activeStep.options.map((option) => {
                   const selected = demographics[activeStep.id] === option;
                   return (
-                    <button
+                    <Button
                       key={option}
                       type="button"
+                      variant={selected ? "default" : "outline"}
                       onClick={() =>
                         setDemographics((prev) => ({
                           ...prev,
@@ -284,12 +287,12 @@ export default function EncuestaPage() {
                       }
                       className={`rounded-xl border px-3 py-3 text-left text-sm font-bold transition ${
                         selected
-                          ? "border-cyan-700 bg-cyan-600 text-white"
-                          : "border-cyan-200 bg-white text-slate-700 hover:border-cyan-400"
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-background text-foreground hover:border-primary/60"
                       }`}
                     >
                       {option}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -297,17 +300,17 @@ export default function EncuestaPage() {
           )}
 
           {activeStep?.type === "question" && (
-            <article className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+            <article className="mt-6 rounded-2xl border border-border bg-muted/40 p-4 sm:p-5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-slate-900 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-cyan-300">
+                <Badge className="rounded-full bg-primary px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-primary-foreground hover:bg-primary">
                   {getDimensionLabel(activeStep.dimension)}
-                </span>
-                <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-slate-600">
+                </Badge>
+                <Badge variant="outline" className="rounded-full px-2.5 py-1 text-xs font-bold">
                   Item {activeStep.orderInDimension}
-                </span>
+                </Badge>
               </div>
 
-              <h2 className="mt-3 text-lg font-extrabold leading-7 text-slate-900 sm:text-xl">
+              <h2 className="mt-3 text-lg font-extrabold leading-7 text-foreground sm:text-xl">
                 {activeStep.text}
               </h2>
 
@@ -315,9 +318,10 @@ export default function EncuestaPage() {
                 {LIKERT_OPTIONS.map((option, index) => {
                   const selected = answers[activeStep.id] === option;
                   return (
-                    <button
+                    <Button
                       key={option}
                       type="button"
+                      variant={selected ? "default" : "outline"}
                       onClick={() =>
                         setAnswers((prev) => ({
                           ...prev,
@@ -326,8 +330,8 @@ export default function EncuestaPage() {
                       }
                       className={`group rounded-xl border px-3 py-3 text-left transition ${
                         selected
-                          ? "border-sky-600 bg-sky-600 text-white"
-                          : "border-slate-300 bg-white text-slate-700 hover:border-sky-400"
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-background text-foreground hover:border-primary/60"
                       }`}
                     >
                       <span className="flex items-center justify-between">
@@ -336,13 +340,13 @@ export default function EncuestaPage() {
                           className={`rounded-full px-2 py-0.5 text-[11px] font-black ${
                             selected
                               ? "bg-white/20 text-white"
-                              : "bg-slate-100 text-slate-500 group-hover:bg-sky-50"
+                              : "bg-muted text-muted-foreground group-hover:bg-primary/10"
                           }`}
                         >
                           {index}
                         </span>
                       </span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -356,33 +360,34 @@ export default function EncuestaPage() {
           )}
 
           <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={handlePreviousStep}
               disabled={currentStep === 0 || isSubmitting}
-              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="w-full rounded-xl"
             >
               Anterior
-            </button>
+            </Button>
 
             {currentStep < totalSteps - 1 ? (
-              <button
+              <Button
                 type="button"
                 onClick={handleNextStep}
                 disabled={isSubmitting}
-                className="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-extrabold uppercase tracking-wide text-white transition hover:bg-slate-700"
+                className="w-full rounded-xl text-sm font-extrabold uppercase tracking-wide"
               >
                 Siguiente
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button
                 type="button"
                 onClick={handleSubmit}
                 disabled={isSubmitting}
                 className="w-full rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 px-4 py-3 text-sm font-extrabold uppercase tracking-wide text-white transition hover:from-cyan-700 hover:to-teal-700"
               >
                 {isSubmitting ? "Enviando..." : "Finalizar evaluacion"}
-              </button>
+              </Button>
             )}
           </div>
         </section>
