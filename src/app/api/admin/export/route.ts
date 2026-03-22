@@ -369,7 +369,7 @@ export async function GET(request: Request) {
       details: { rows: records.length, detailed: session.role === "admin" },
     });
 
-    return new NextResponse(pdfBytes, {
+    return new NextResponse(Buffer.from(pdfBytes), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
