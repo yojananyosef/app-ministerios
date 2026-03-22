@@ -1,6 +1,6 @@
 "use client";
 
-import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   ChartContainer,
@@ -37,6 +37,25 @@ type TrendPoint = {
 type RecentTrendChartProps = {
   points: TrendPoint[];
   maxScore: number;
+};
+
+type MinistryDimensionHeatmapItem = {
+  ministryName: string;
+  responses: number;
+  averages: DimensionAverages;
+};
+
+type MinistryDimensionHeatmapProps = {
+  items: MinistryDimensionHeatmapItem[];
+};
+
+type ScoreDistributionBucket = {
+  rangeLabel: string;
+  count: number;
+};
+
+type ScoreDistributionHistogramProps = {
+  items: ScoreDistributionBucket[];
 };
 
 const DIMENSION_LABELS: Array<{ key: keyof DimensionAverages; label: string; color: string }> = [
@@ -168,6 +187,94 @@ export function RecentTrendChart({ points, maxScore }: RecentTrendChartProps) {
               <span>{chartData[chartData.length - 1].label}</span>
             </div>
           </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function getHeatCellClass(value: number): string {
+  if (value >= 19) return "bg-emerald-500/25 text-emerald-900";
+  if (value >= 15) return "bg-sky-500/25 text-sky-900";
+  if (value >= 11) return "bg-amber-500/25 text-amber-900";
+  return "bg-rose-500/25 text-rose-900";
+}
+
+export function MinistryDimensionHeatmap({ items }: MinistryDimensionHeatmapProps) {
+  const rows = [...items].sort((a, b) => b.responses - a.responses).slice(0, 10);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-sm font-extrabold">Heatmap ministerio x dimension</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No hay datos suficientes para el heatmap.</p>
+        ) : (
+          <div className="space-y-2">
+            <div className="grid grid-cols-[1.5fr_repeat(4,minmax(44px,1fr))_70px] gap-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+              <span>Ministerio</span>
+              <span className="text-center">Min</span>
+              <span className="text-center">Mis</span>
+              <span className="text-center">Ges</span>
+              <span className="text-center">Esp</span>
+              <span className="text-right">N</span>
+            </div>
+            {rows.map((row) => (
+              <div
+                key={row.ministryName}
+                className="grid grid-cols-[1.5fr_repeat(4,minmax(44px,1fr))_70px] items-center gap-1"
+              >
+                <span className="truncate text-xs font-semibold text-foreground">{row.ministryName}</span>
+                <span className={`rounded-md px-1 py-1 text-center text-xs font-bold ${getHeatCellClass(row.averages.ministerio)}`}>
+                  {row.averages.ministerio}
+                </span>
+                <span className={`rounded-md px-1 py-1 text-center text-xs font-bold ${getHeatCellClass(row.averages.mision)}`}>
+                  {row.averages.mision}
+                </span>
+                <span className={`rounded-md px-1 py-1 text-center text-xs font-bold ${getHeatCellClass(row.averages.gestion)}`}>
+                  {row.averages.gestion}
+                </span>
+                <span className={`rounded-md px-1 py-1 text-center text-xs font-bold ${getHeatCellClass(row.averages.espiritualidad)}`}>
+                  {row.averages.espiritualidad}
+                </span>
+                <span className="text-right text-xs font-semibold text-muted-foreground">{row.responses}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function ScoreDistributionHistogram({ items }: ScoreDistributionHistogramProps) {
+  const chartConfig = {
+    count: {
+      label: "Respuestas",
+      color: "var(--chart-2)",
+    },
+  } satisfies ChartConfig;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-sm font-extrabold">Distribucion de puntajes</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {items.length === 0 || items.every((item) => item.count === 0) ? (
+          <p className="text-sm text-muted-foreground">No hay respuestas para construir el histograma.</p>
+        ) : (
+          <ChartContainer config={chartConfig} className="h-[240px] w-full">
+            <BarChart accessibilityLayer data={items} margin={{ top: 4, right: 8, left: 0, bottom: 8 }}>
+              <CartesianGrid vertical={false} />
+              <XAxis dataKey="rangeLabel" tickLine={false} axisLine={false} tickMargin={8} />
+              <YAxis allowDecimals={false} width={30} tickLine={false} axisLine={false} />
+              <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="line" />} />
+              <Bar dataKey="count" fill="var(--color-count)" radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ChartContainer>
         )}
       </CardContent>
     </Card>

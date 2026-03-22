@@ -6,8 +6,10 @@ import { FileSpreadsheet, FileText } from "lucide-react";
 import { AppHeader } from "@/components/app-header";
 import {
   DimensionBars,
+  MinistryDimensionHeatmap,
   MinistryDistributionChart,
   RecentTrendChart,
+  ScoreDistributionHistogram,
 } from "@/components/dashboard-charts";
 import { SectionCards } from "@/components/section-cards";
 import { Badge } from "@/components/ui/badge";
@@ -188,6 +190,77 @@ export default function AdminPage() {
       }));
   }, [filteredRows]);
 
+  const ministryDimensionHeatmap = useMemo(() => {
+    const grouped = filteredRows.reduce<
+      Record<
+        string,
+        {
+          ministryName: string;
+          responses: number;
+          ministerio: number;
+          mision: number;
+          gestion: number;
+          espiritualidad: number;
+        }
+      >
+    >((acc, row) => {
+      const key = row.ministryId || row.ministryName;
+      if (!acc[key]) {
+        acc[key] = {
+          ministryName: row.ministryName,
+          responses: 0,
+          ministerio: 0,
+          mision: 0,
+          gestion: 0,
+          espiritualidad: 0,
+        };
+      }
+
+      acc[key].responses += 1;
+      acc[key].ministerio += row.dimensionScores.ministerio ?? 0;
+      acc[key].mision += row.dimensionScores.mision ?? 0;
+      acc[key].gestion += row.dimensionScores.gestion ?? 0;
+      acc[key].espiritualidad += row.dimensionScores.espiritualidad ?? 0;
+      return acc;
+    }, {});
+
+    return Object.values(grouped).map((item) => ({
+      ministryName: item.ministryName,
+      responses: item.responses,
+      averages: {
+        ministerio: Math.round(item.ministerio / item.responses),
+        mision: Math.round(item.mision / item.responses),
+        gestion: Math.round(item.gestion / item.responses),
+        espiritualidad: Math.round(item.espiritualidad / item.responses),
+      },
+    }));
+  }, [filteredRows]);
+
+  const scoreDistribution = useMemo(() => {
+    if (filteredRows.length === 0) return [];
+
+    const maxScore = Math.max(96, ...filteredRows.map((row) => row.totalMax || 96));
+    const bucketCount = 8;
+    const bucketSize = Math.max(1, Math.ceil(maxScore / bucketCount));
+
+    const buckets = Array.from({ length: bucketCount }, (_, idx) => {
+      const start = idx * bucketSize;
+      const end = idx === bucketCount - 1 ? maxScore : (idx + 1) * bucketSize - 1;
+      return {
+        rangeLabel: `${start}-${end}`,
+        count: 0,
+      };
+    });
+
+    filteredRows.forEach((row) => {
+      const safeScore = Math.max(0, Math.min(maxScore, row.totalScore ?? 0));
+      const bucketIndex = Math.min(bucketCount - 1, Math.floor(safeScore / bucketSize));
+      buckets[bucketIndex].count += 1;
+    });
+
+    return buckets;
+  }, [filteredRows]);
+
   useEffect(() => {
     if (isLoading || !session || session.role !== "admin") return;
 
@@ -357,6 +430,15 @@ export default function AdminPage() {
             </div>
             <div className="lg:col-span-1">
               <RecentTrendChart points={recentTrend} maxScore={96} />
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <div className="lg:col-span-1">
+              <MinistryDimensionHeatmap items={ministryDimensionHeatmap} />
+            </div>
+            <div className="lg:col-span-1">
+              <ScoreDistributionHistogram items={scoreDistribution} />
             </div>
           </div>
 
