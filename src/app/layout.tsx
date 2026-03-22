@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
-import { Bitter, Nunito } from "next/font/google";
+import { Bitter, Nunito, Geist } from "next/font/google";
 import "./globals.css";
 import { SyncAgent } from "@/components/sync-agent";
+import { cn } from "@/lib/utils";
+
+const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 const displayFont = Bitter({
   variable: "--font-display",
@@ -28,7 +31,7 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${displayFont.variable} ${bodyFont.variable} h-full antialiased`}
+      className={cn("h-full", "antialiased", displayFont.variable, bodyFont.variable, "font-sans", geist.variable)}
     >
       <body className="min-h-full flex flex-col">
         <SyncAgent />
