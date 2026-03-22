@@ -39,11 +39,11 @@ type ExportColumn = {
   width: number;
 };
 
-function toPlainUint8Array(bytes: Uint8Array): Uint8Array {
-  // Force an ArrayBuffer-backed view (not SharedArrayBuffer-like) for strict TS builds.
+function toPlainArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  // Create a detached ArrayBuffer copy that satisfies strict BodyInit typing on Vercel.
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
-  return copy;
+  return copy.buffer as ArrayBuffer;
 }
 
 const ADMIN_COLUMNS: ExportColumn[] = [
@@ -367,7 +367,7 @@ export async function GET(request: Request) {
 
   if (format === "pdf") {
     const pdfBytes = await buildStyledPdf(records, columns, session.role);
-    const pdfPayload = toPlainUint8Array(pdfBytes);
+    const pdfPayload = toPlainArrayBuffer(pdfBytes);
 
     await logAuditEvent({
       actorName: session.displayName,
@@ -388,7 +388,7 @@ export async function GET(request: Request) {
 
   if (format === "xlsx") {
     const buffer = await buildStyledXlsx(records, columns, session.role);
-    const xlsxPayload = toPlainUint8Array(new Uint8Array(buffer));
+    const xlsxPayload = toPlainArrayBuffer(new Uint8Array(buffer));
 
     await logAuditEvent({
       actorName: session.displayName,
