@@ -28,7 +28,7 @@ export default function AccesoPage() {
 
   const helpText = useMemo(() => {
     if (step === "account") {
-      return "Usa el usuario asignado a tu ministerio. Si eres administracion general, usa fundacionfe.";
+      return "Usa el usuario asignado a tu ministerio.";
     }
 
     if (role === "leader") return "Ingresa la clave de lider para continuar.";
@@ -162,7 +162,7 @@ export default function AccesoPage() {
                     id="username"
                     value={username}
                     onChange={(event) => setUsername(event.target.value)}
-                    placeholder="Ej: manosalaobra, aproas, fundacionfe"
+                    placeholder="Ej: manosalaobra, aproas, aromos"
                   />
                 </div>
 
