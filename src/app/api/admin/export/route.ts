@@ -39,6 +39,13 @@ type ExportColumn = {
   width: number;
 };
 
+function toPlainUint8Array(bytes: Uint8Array): Uint8Array {
+  // Force an ArrayBuffer-backed view (not SharedArrayBuffer-like) for strict TS builds.
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy;
+}
+
 const ADMIN_COLUMNS: ExportColumn[] = [
   { key: "fecha", header: "Fecha", width: 22 },
   { key: "fecha_iso", header: "Fecha ISO", width: 26 },
@@ -360,6 +367,7 @@ export async function GET(request: Request) {
 
   if (format === "pdf") {
     const pdfBytes = await buildStyledPdf(records, columns, session.role);
+    const pdfPayload = toPlainUint8Array(pdfBytes);
 
     await logAuditEvent({
       actorName: session.displayName,
@@ -369,7 +377,7 @@ export async function GET(request: Request) {
       details: { rows: records.length, detailed: session.role === "admin" },
     });
 
-    return new Response(new Blob([pdfBytes], { type: "application/pdf" }), {
+    return new Response(pdfPayload, {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
@@ -380,6 +388,7 @@ export async function GET(request: Request) {
 
   if (format === "xlsx") {
     const buffer = await buildStyledXlsx(records, columns, session.role);
+    const xlsxPayload = toPlainUint8Array(new Uint8Array(buffer));
 
     await logAuditEvent({
       actorName: session.displayName,
@@ -389,19 +398,14 @@ export async function GET(request: Request) {
       details: { rows: records.length, detailed: session.role === "admin" },
     });
 
-    return new Response(
-      new Blob([buffer], {
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      }),
-      {
+    return new Response(xlsxPayload, {
       status: 200,
       headers: {
         "Content-Type":
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "Content-Disposition": "attachment; filename=reporte_ministerios_detallado.xlsx",
       },
-      },
-    );
+    });
   }
 
   return NextResponse.json(
