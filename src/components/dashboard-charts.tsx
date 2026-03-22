@@ -40,6 +40,7 @@ type RecentTrendChartProps = {
 };
 
 type MinistryDimensionHeatmapItem = {
+  ministryId: string;
   ministryName: string;
   responses: number;
   averages: DimensionAverages;
@@ -47,6 +48,14 @@ type MinistryDimensionHeatmapItem = {
 
 type MinistryDimensionHeatmapProps = {
   items: MinistryDimensionHeatmapItem[];
+  threshold?: number;
+  activeDimension?: keyof DimensionAverages | "all";
+  onCellClick?: (payload: {
+    ministryId: string;
+    ministryName: string;
+    dimension: keyof DimensionAverages;
+    value: number;
+  }) => void;
 };
 
 type ScoreDistributionBucket = {
@@ -193,14 +202,20 @@ export function RecentTrendChart({ points, maxScore }: RecentTrendChartProps) {
   );
 }
 
-function getHeatCellClass(value: number): string {
+function getHeatCellClass(value: number, threshold: number): string {
+  if (value < threshold) return "bg-rose-500/25 text-rose-900";
   if (value >= 19) return "bg-emerald-500/25 text-emerald-900";
   if (value >= 15) return "bg-sky-500/25 text-sky-900";
   if (value >= 11) return "bg-amber-500/25 text-amber-900";
   return "bg-rose-500/25 text-rose-900";
 }
 
-export function MinistryDimensionHeatmap({ items }: MinistryDimensionHeatmapProps) {
+export function MinistryDimensionHeatmap({
+  items,
+  threshold = 12,
+  activeDimension = "all",
+  onCellClick,
+}: MinistryDimensionHeatmapProps) {
   const rows = [...items].sort((a, b) => b.responses - a.responses).slice(0, 10);
 
   return (
@@ -213,6 +228,9 @@ export function MinistryDimensionHeatmap({ items }: MinistryDimensionHeatmapProp
           <p className="text-sm text-muted-foreground">No hay datos suficientes para el heatmap.</p>
         ) : (
           <div className="space-y-2">
+            <p className="text-xs text-muted-foreground">
+              Click en una celda para filtrar por dimension critica (umbral {threshold}/24).
+            </p>
             <div className="grid grid-cols-[1.5fr_repeat(4,minmax(44px,1fr))_70px] gap-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
               <span>Ministerio</span>
               <span className="text-center">Min</span>
@@ -227,18 +245,74 @@ export function MinistryDimensionHeatmap({ items }: MinistryDimensionHeatmapProp
                 className="grid grid-cols-[1.5fr_repeat(4,minmax(44px,1fr))_70px] items-center gap-1"
               >
                 <span className="truncate text-xs font-semibold text-foreground">{row.ministryName}</span>
-                <span className={`rounded-md px-1 py-1 text-center text-xs font-bold ${getHeatCellClass(row.averages.ministerio)}`}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onCellClick?.({
+                      ministryId: row.ministryId,
+                      ministryName: row.ministryName,
+                      dimension: "ministerio",
+                      value: row.averages.ministerio,
+                    })
+                  }
+                  className={`rounded-md px-1 py-1 text-center text-xs font-bold transition hover:opacity-90 ${getHeatCellClass(row.averages.ministerio, threshold)} ${
+                    activeDimension === "ministerio" ? "ring-2 ring-primary" : ""
+                  }`}
+                  title="Filtrar por criticidad en Ministerio"
+                >
                   {row.averages.ministerio}
-                </span>
-                <span className={`rounded-md px-1 py-1 text-center text-xs font-bold ${getHeatCellClass(row.averages.mision)}`}>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onCellClick?.({
+                      ministryId: row.ministryId,
+                      ministryName: row.ministryName,
+                      dimension: "mision",
+                      value: row.averages.mision,
+                    })
+                  }
+                  className={`rounded-md px-1 py-1 text-center text-xs font-bold transition hover:opacity-90 ${getHeatCellClass(row.averages.mision, threshold)} ${
+                    activeDimension === "mision" ? "ring-2 ring-primary" : ""
+                  }`}
+                  title="Filtrar por criticidad en Mision"
+                >
                   {row.averages.mision}
-                </span>
-                <span className={`rounded-md px-1 py-1 text-center text-xs font-bold ${getHeatCellClass(row.averages.gestion)}`}>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onCellClick?.({
+                      ministryId: row.ministryId,
+                      ministryName: row.ministryName,
+                      dimension: "gestion",
+                      value: row.averages.gestion,
+                    })
+                  }
+                  className={`rounded-md px-1 py-1 text-center text-xs font-bold transition hover:opacity-90 ${getHeatCellClass(row.averages.gestion, threshold)} ${
+                    activeDimension === "gestion" ? "ring-2 ring-primary" : ""
+                  }`}
+                  title="Filtrar por criticidad en Gestion"
+                >
                   {row.averages.gestion}
-                </span>
-                <span className={`rounded-md px-1 py-1 text-center text-xs font-bold ${getHeatCellClass(row.averages.espiritualidad)}`}>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onCellClick?.({
+                      ministryId: row.ministryId,
+                      ministryName: row.ministryName,
+                      dimension: "espiritualidad",
+                      value: row.averages.espiritualidad,
+                    })
+                  }
+                  className={`rounded-md px-1 py-1 text-center text-xs font-bold transition hover:opacity-90 ${getHeatCellClass(row.averages.espiritualidad, threshold)} ${
+                    activeDimension === "espiritualidad" ? "ring-2 ring-primary" : ""
+                  }`}
+                  title="Filtrar por criticidad en Espiritualidad"
+                >
                   {row.averages.espiritualidad}
-                </span>
+                </button>
                 <span className="text-right text-xs font-semibold text-muted-foreground">{row.responses}</span>
               </div>
             ))}

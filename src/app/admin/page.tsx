@@ -63,6 +63,8 @@ type MinistryAccess = {
 };
 
 export default function AdminPage() {
+  const ALERT_THRESHOLD = 12;
+
   const router = useRouter();
   const { session, isLoading } = useServerSession();
   const [rows, setRows] = useState<DashboardRow[]>([]);
@@ -75,6 +77,10 @@ export default function AdminPage() {
   });
   const [loadError, setLoadError] = useState("");
   const [selectedMinistryId, setSelectedMinistryId] = useState<string>("all");
+  const [criticalDimensionFilter, setCriticalDimensionFilter] = useState<
+    "all" | "ministerio" | "mision" | "gestion" | "espiritualidad"
+  >("all");
+  const [histogramBucketCount, setHistogramBucketCount] = useState<"6" | "8" | "10">("8");
 
   useEffect(() => {
     if (isLoading) return;
@@ -146,6 +152,13 @@ export default function AdminPage() {
     if (selectedMinistryId === "all") return rows;
     return rows.filter((row) => row.ministryId === selectedMinistryId);
   }, [rows, selectedMinistryId]);
+
+  const tableRows = useMemo(() => {
+    if (criticalDimensionFilter === "all") return filteredRows;
+    return filteredRows.filter(
+      (row) => (row.dimensionScores[criticalDimensionFilter] ?? 0) <= ALERT_THRESHOLD,
+    );
+  }, [filteredRows, criticalDimensionFilter]);
 
   const filteredSummary = useMemo(() => {
     const totalResponses = filteredRows.length;
@@ -225,6 +238,9 @@ export default function AdminPage() {
     }, {});
 
     return Object.values(grouped).map((item) => ({
+      ministryId:
+        filteredRows.find((row) => row.ministryName === item.ministryName)?.ministryId ??
+        item.ministryName,
       ministryName: item.ministryName,
       responses: item.responses,
       averages: {
@@ -240,7 +256,7 @@ export default function AdminPage() {
     if (filteredRows.length === 0) return [];
 
     const maxScore = Math.max(96, ...filteredRows.map((row) => row.totalMax || 96));
-    const bucketCount = 8;
+    const bucketCount = Number(histogramBucketCount);
     const bucketSize = Math.max(1, Math.ceil(maxScore / bucketCount));
 
     const buckets = Array.from({ length: bucketCount }, (_, idx) => {
@@ -259,7 +275,27 @@ export default function AdminPage() {
     });
 
     return buckets;
-  }, [filteredRows]);
+  }, [filteredRows, histogramBucketCount]);
+
+  const ministryAlerts = useMemo(() => {
+    return ministryDimensionHeatmap
+      .map((item) => {
+        const criticalDimensions = [
+          item.averages.ministerio <= ALERT_THRESHOLD ? "Ministerio" : null,
+          item.averages.mision <= ALERT_THRESHOLD ? "Mision" : null,
+          item.averages.gestion <= ALERT_THRESHOLD ? "Gestion" : null,
+          item.averages.espiritualidad <= ALERT_THRESHOLD ? "Espiritualidad" : null,
+        ].filter(Boolean) as string[];
+
+        return {
+          ministryId: item.ministryId,
+          ministryName: item.ministryName,
+          criticalDimensions,
+        };
+      })
+      .filter((item) => item.criticalDimensions.length > 0)
+      .sort((a, b) => b.criticalDimensions.length - a.criticalDimensions.length);
+  }, [ministryDimensionHeatmap]);
 
   useEffect(() => {
     if (isLoading || !session || session.role !== "admin") return;
@@ -435,12 +471,70 @@ export default function AdminPage() {
 
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <div className="lg:col-span-1">
-              <MinistryDimensionHeatmap items={ministryDimensionHeatmap} />
+              <MinistryDimensionHeatmap
+                items={ministryDimensionHeatmap}
+                threshold={ALERT_THRESHOLD}
+                activeDimension={criticalDimensionFilter}
+                onCellClick={({ dimension }) => {
+                  setCriticalDimensionFilter((prev) => (prev === dimension ? "all" : dimension));
+                }}
+              />
             </div>
             <div className="lg:col-span-1">
+              <div className="mb-2 flex items-center justify-end gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Buckets
+                </span>
+                <Select
+                  value={histogramBucketCount}
+                  onValueChange={(value) => setHistogramBucketCount(value as "6" | "8" | "10")}
+                >
+                  <SelectTrigger className="h-8 w-[110px]">
+                    <SelectValue placeholder="Buckets" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="6">6</SelectItem>
+                    <SelectItem value="8">8</SelectItem>
+                    <SelectItem value="10">10</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <ScoreDistributionHistogram items={scoreDistribution} />
             </div>
           </div>
+
+          {ministryAlerts.length > 0 && (
+            <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold uppercase tracking-wide text-amber-900">
+                  Alertas automaticas por umbral ({ALERT_THRESHOLD}/24)
+                </h3>
+                {criticalDimensionFilter !== "all" && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setCriticalDimensionFilter("all")}
+                  >
+                    Limpiar filtro critico
+                  </Button>
+                )}
+              </div>
+              <div className="mt-3 grid gap-2 md:grid-cols-2">
+                {ministryAlerts.slice(0, 8).map((item) => (
+                  <div
+                    key={item.ministryId}
+                    className="rounded-xl border border-amber-200 bg-white px-3 py-2"
+                  >
+                    <p className="text-sm font-bold text-foreground">{item.ministryName}</p>
+                    <p className="text-xs text-amber-800">
+                      Dimensiones bajo umbral: {item.criticalDimensions.join(", ")}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {loadError && (
             <p className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-semibold text-destructive">
@@ -483,7 +577,7 @@ export default function AdminPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredRows.map((item) => (
+                {tableRows.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell>{new Date(item.createdAt).toLocaleString()}</TableCell>
                     <TableCell>{item.ministryName}</TableCell>
@@ -497,6 +591,12 @@ export default function AdminPage() {
                 ))}
               </TableBody>
             </Table>
+            {criticalDimensionFilter !== "all" && (
+              <p className="mt-2 text-xs font-semibold text-muted-foreground">
+                Tabla filtrada por criticidad en <span className="text-foreground">{criticalDimensionFilter}</span>
+                : mostrando respuestas con puntaje menor o igual a {ALERT_THRESHOLD}.
+              </p>
+            )}
           </div>
 
           <section className="mt-8 rounded-2xl border border-border p-4 sm:p-5">
