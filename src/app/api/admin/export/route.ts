@@ -48,7 +48,6 @@ function toPlainArrayBuffer(bytes: Uint8Array): ArrayBuffer {
 
 const ADMIN_COLUMNS: ExportColumn[] = [
   { key: "fecha", header: "Fecha", width: 22 },
-  { key: "fecha_iso", header: "Fecha ISO", width: 26 },
   { key: "ministerio", header: "Ministerio", width: 26 },
   { key: "ministerio_id", header: "Ministerio ID", width: 28 },
   { key: "participante", header: "Participante", width: 24 },
@@ -101,7 +100,6 @@ function normalizeRows(data: ExportSubmission[]): ExportRecord[] {
 
     return {
       fecha: fechaFormato,
-      fecha_iso: row.created_at,
       ministerio: row.ministry_name,
       ministerio_id: row.ministry_id,
       participante: row.participant,
