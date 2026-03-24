@@ -550,7 +550,7 @@ export default function AdminPage() {
               className="rounded-full"
             >
               <FileText className="size-4" />
-              Exportar PDF Pro
+              Exportar PDF
             </Button>
             <Button
               type="button"
@@ -558,7 +558,7 @@ export default function AdminPage() {
               className="rounded-full"
             >
               <FileSpreadsheet className="size-4" />
-              Exportar XLSX Pro
+              Exportar EXCEL
             </Button>
           </div>
 
