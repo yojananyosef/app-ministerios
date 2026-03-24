@@ -334,18 +334,7 @@ export default function EncuestaPage() {
                           : "border-border bg-background text-foreground hover:border-primary/60"
                       }`}
                     >
-                      <span className="flex items-center justify-between">
-                        <span className="text-sm font-bold">{option}</span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-black ${
-                            selected
-                              ? "bg-white/20 text-white"
-                              : "bg-muted text-muted-foreground group-hover:bg-primary/10"
-                          }`}
-                        >
-                          {index}
-                        </span>
-                      </span>
+                      <span className="text-sm font-bold">{option}</span>
                     </Button>
                   );
                 })}
