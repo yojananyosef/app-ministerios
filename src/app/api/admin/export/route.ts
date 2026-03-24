@@ -60,7 +60,6 @@ const ADMIN_COLUMNS: ExportColumn[] = [
   { key: "total", header: "Total", width: 10 },
   { key: "maximo", header: "Maximo", width: 10 },
   { key: "porcentaje", header: "%", width: 10 },
-  { key: "detalle_dimension_json", header: "Detalle JSON", width: 48 },
 ];
 
 const LEADER_COLUMNS: ExportColumn[] = [
@@ -81,7 +80,8 @@ function normalizeRows(data: ExportSubmission[]): ExportRecord[] {
     const ds = (row.dimension_scores ?? {}) as Record<string, number>;
     const total = Number(row.total_score ?? 0);
     const maximo = Number(row.total_max ?? 96) || 96;
-    const porcentaje = maximo > 0 ? `${Math.round((total / maximo) * 100)}%` : "0%";
+    const porcentaje =
+      maximo > 0 ? `${Math.round((total / maximo) * 100)}%` : "0%";
 
     return {
       fecha: new Date(row.created_at).toLocaleString("es-CL"),
@@ -205,6 +205,30 @@ async function buildStyledXlsx(
     to: { row: 5, column: colCount },
   };
 
+  if (records.length > 0) {
+    const summaryRow = sheet.addRow([]);
+    summaryRow.getCell(1).value = "Promedios";
+    summaryRow.getCell(1).font = { bold: true, color: { argb: "FF1E3A8A" } };
+    const scoreKeys = [
+      "ministerio_score",
+      "mision_score",
+      "gestion_score",
+      "espiritualidad_score",
+      "total",
+      "maximo",
+    ];
+    scoreKeys.forEach((key) => {
+      const colIndex = columns.findIndex((col) => col.key === key);
+      if (colIndex >= 0) {
+        const formula = `AVERAGE(${String.fromCharCode(65 + colIndex)}6:${String.fromCharCode(65 + colIndex)}${5 + records.length})`;
+        const cell = summaryRow.getCell(colIndex + 1);
+        cell.value = { formula, result: 0 };
+        cell.numFmt = "0.00";
+        cell.font = { bold: true, color: { argb: "FF1E3A8A" } };
+      }
+    });
+  }
+
   const xlsxBuffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(xlsxBuffer);
 }
@@ -226,7 +250,11 @@ async function buildStyledPdf(
   const rowHeight = 16;
 
   const totalWeight = columns.reduce((sum, col) => sum + col.width, 0);
-  const columnWidths = columns.map((col) => (col.width / totalWeight) * tableWidth);
+  const columnWidths = columns.map(
+    (col) => (col.width / totalWeight) * tableWidth,
+  );
+
+  let cursorY: number;
 
   page.drawRectangle({
     x: marginX,
@@ -255,7 +283,92 @@ async function buildStyledPdf(
     },
   );
 
-  let cursorY = tableTop;
+  // Grafico de barras de promedio por dimension para apoyo en la toma de decisiones.
+  if (records.length > 0) {
+    const totals = records.reduce(
+      (acc, row) => {
+        acc.ministerio += Number(row.ministerio_score ?? 0);
+        acc.mision += Number(row.mision_score ?? 0);
+        acc.gestion += Number(row.gestion_score ?? 0);
+        acc.espiritualidad += Number(row.espiritualidad_score ?? 0);
+        return acc;
+      },
+      { ministerio: 0, mision: 0, gestion: 0, espiritualidad: 0 },
+    );
+
+    const averages = {
+      ministerio: totals.ministerio / records.length,
+      mision: totals.mision / records.length,
+      gestion: totals.gestion / records.length,
+      espiritualidad: totals.espiritualidad / records.length,
+    };
+
+    const chartX = marginX;
+    const chartY = page.getHeight() - 145;
+    const chartWidth = page.getWidth() - marginX * 2;
+    const chartHeight = 60;
+
+    page.drawText("Promedios de dimension (0-24)", {
+      x: chartX,
+      y: chartY + chartHeight + 8,
+      size: 10,
+      font: fontBold,
+      color: rgb(0.12, 0.17, 0.27),
+    });
+
+    const dimensionKeys = [
+      "ministerio",
+      "mision",
+      "gestion",
+      "espiritualidad",
+    ] as const;
+    const colors = [
+      rgb(0.04, 0.4, 0.86),
+      rgb(0.0, 0.67, 0.48),
+      rgb(0.98, 0.68, 0.18),
+      rgb(0.87, 0.16, 0.38),
+    ];
+
+    dimensionKeys.forEach((key, index) => {
+      const value = Math.max(0, Math.min(24, averages[key]));
+      const barX = chartX + (chartWidth / 4) * index + 2;
+      const barY = chartY;
+      const barMaxWidth = chartWidth / 4 - 8;
+      const barInnerWidth = (value / 24) * barMaxWidth;
+
+      page.drawRectangle({
+        x: barX,
+        y: barY,
+        width: barMaxWidth,
+        height: 12,
+        color: rgb(0.93, 0.94, 0.96),
+      });
+
+      page.drawRectangle({
+        x: barX,
+        y: barY,
+        width: barInnerWidth,
+        height: 12,
+        color: colors[index],
+      });
+
+      page.drawText(
+        `${key.charAt(0).toUpperCase() + key.slice(1)}: ${value.toFixed(1)}/24`,
+        {
+          x: barX,
+          y: barY - 12,
+          size: 8,
+          font,
+          color: rgb(0.17, 0.24, 0.34),
+        },
+      );
+    });
+
+    cursorY = chartY - 24;
+  } else {
+    cursorY = tableTop;
+  }
+
   let currentPage = page;
 
   const drawHeader = () => {
@@ -305,11 +418,11 @@ async function buildStyledPdf(
     let x = marginX;
     columns.forEach((column, idx) => {
       const value = String(record[column.key] ?? "");
-      const safe = value.length > 36 ? `${value.slice(0, 35)}…` : value;
+      const safe = value.length > 30 ? `${value.slice(0, 29)}…` : value;
       currentPage.drawText(safe, {
         x: x + 3,
         y: cursorY + 4,
-        size: 6.7,
+        size: 7,
         font,
         color: rgb(0.1, 0.12, 0.17),
       });
@@ -319,16 +432,41 @@ async function buildStyledPdf(
     cursorY -= rowHeight;
   });
 
+  const totalPages = pdf.getPageCount();
+  pdf.getPages().forEach((pageItem, pageIndex) => {
+    pageItem.drawText(`Página ${pageIndex + 1} de ${totalPages}`, {
+      x: marginX,
+      y: marginY - 8,
+      size: 8,
+      font,
+      color: rgb(0.4, 0.45, 0.55),
+    });
+
+    pageItem.drawText("App Ministerios — Reporte ejecutivo", {
+      x: pageItem.getWidth() - marginX - 180,
+      y: marginY - 8,
+      size: 8,
+      font,
+      color: rgb(0.4, 0.45, 0.55),
+    });
+  });
+
   return pdf.save();
 }
 
 export async function GET(request: Request) {
   const session = await readSessionFromCookie();
   if (!session) {
-    return NextResponse.json({ ok: false, message: "Sesion no valida." }, { status: 401 });
+    return NextResponse.json(
+      { ok: false, message: "Sesion no valida." },
+      { status: 401 },
+    );
   }
   if (session.role !== "admin" && session.role !== "leader") {
-    return NextResponse.json({ ok: false, message: "Sin permisos de exportacion." }, { status: 403 });
+    return NextResponse.json(
+      { ok: false, message: "Sin permisos de exportacion." },
+      { status: 403 },
+    );
   }
 
   const url = new URL(request.url);
@@ -349,7 +487,9 @@ export async function GET(request: Request) {
 
   const query = supabase
     .from("survey_submissions")
-    .select("created_at,ministry_name,role,participant,dimension_scores,total_score,total_max,ministry_id")
+    .select(
+      "created_at,ministry_name,role,participant,dimension_scores,total_score,total_max,ministry_id",
+    )
     .order("created_at", { ascending: false });
 
   if (session.role === "leader") {
@@ -359,7 +499,10 @@ export async function GET(request: Request) {
   const { data, error } = await query;
 
   if (error) {
-    return NextResponse.json({ ok: false, message: error.message }, { status: 500 });
+    return NextResponse.json(
+      { ok: false, message: error.message },
+      { status: 500 },
+    );
   }
 
   const records = normalizeRows((data ?? []) as ExportSubmission[]);
@@ -381,7 +524,8 @@ export async function GET(request: Request) {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": "attachment; filename=reporte_ministerios_detallado.pdf",
+        "Content-Disposition":
+          "attachment; filename=reporte_ministerios_detallado.pdf",
       },
     });
   }
@@ -403,13 +547,17 @@ export async function GET(request: Request) {
       headers: {
         "Content-Type":
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "Content-Disposition": "attachment; filename=reporte_ministerios_detallado.xlsx",
+        "Content-Disposition":
+          "attachment; filename=reporte_ministerios_detallado.xlsx",
       },
     });
   }
 
   return NextResponse.json(
-    { ok: false, message: "Formato no soportado. Usa format=xlsx o format=pdf." },
+    {
+      ok: false,
+      message: "Formato no soportado. Usa format=xlsx o format=pdf.",
+    },
     { status: 400 },
   );
 }
