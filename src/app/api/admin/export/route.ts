@@ -83,13 +83,29 @@ function normalizeRows(data: ExportSubmission[]): ExportRecord[] {
     const porcentaje =
       maximo > 0 ? `${Math.round((total / maximo) * 100)}%` : "0%";
 
+    const roleMap: Record<string, string> = {
+      admin: "Administrador",
+      leader: "Líder",
+      member: "Miembro",
+    };
+
+    const d = new Date(row.created_at);
+    const fechaFormato = d.toLocaleString("es-CL", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+
     return {
-      fecha: new Date(row.created_at).toLocaleString("es-CL"),
+      fecha: fechaFormato,
       fecha_iso: row.created_at,
       ministerio: row.ministry_name,
       ministerio_id: row.ministry_id,
       participante: row.participant,
-      rol: row.role,
+      rol: roleMap[row.role] ?? row.role,
       ministerio_score: Number(ds.ministerio ?? 0),
       mision_score: Number(ds.mision ?? 0),
       gestion_score: Number(ds.gestion ?? 0),
@@ -245,7 +261,7 @@ async function buildStyledPdf(
 
   const marginX = 28;
   const marginY = 26;
-  const tableTop = page.getHeight() - 120;
+  const tableTop = page.getHeight() - 220;
   const tableWidth = page.getWidth() - marginX * 2;
   const rowHeight = 16;
 
@@ -304,9 +320,9 @@ async function buildStyledPdf(
     };
 
     const chartX = marginX;
-    const chartY = page.getHeight() - 145;
+    const chartY = page.getHeight() - 180;
     const chartWidth = page.getWidth() - marginX * 2;
-    const chartHeight = 60;
+    const chartHeight = 70;
 
     page.drawText("Promedios de dimension (0-24)", {
       x: chartX,
@@ -364,7 +380,7 @@ async function buildStyledPdf(
       );
     });
 
-    cursorY = chartY - 24;
+    cursorY = chartY - 40;
   } else {
     cursorY = tableTop;
   }

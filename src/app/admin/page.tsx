@@ -70,11 +70,6 @@ export default function AdminPage() {
   const [rows, setRows] = useState<DashboardRow[]>([]);
   const [ministriesAccess, setMinistriesAccess] = useState<MinistryAccess[]>([]);
   const [isUpdatingAccess, setIsUpdatingAccess] = useState<string | null>(null);
-  const [summary, setSummary] = useState<Summary>({
-    totalResponses: 0,
-    avgGlobal: 0,
-    activeMinistries: 0,
-  });
   const [loadError, setLoadError] = useState("");
   const [selectedMinistryId, setSelectedMinistryId] = useState<string>("all");
   const [criticalDimensionFilter, setCriticalDimensionFilter] = useState<
@@ -111,7 +106,7 @@ export default function AdminPage() {
           throw new Error(body.message ?? "No fue posible cargar dashboard.");
         }
 
-        setSummary(body.summary);
+        // setSummary(body.summary); // Removed unused summary state
         setRows(body.rows);
       } catch (error) {
         const message = error instanceof Error ? error.message : "Error al cargar dashboard.";
