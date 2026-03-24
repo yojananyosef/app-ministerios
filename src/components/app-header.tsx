@@ -21,12 +21,16 @@ export function AppHeader() {
 
   const navButtons = (
     <>
-      <Button asChild variant="ghost" size="sm">
-        <Link href="/encuesta">Encuesta</Link>
-      </Button>
-      <Button asChild variant="ghost" size="sm">
-        <Link href="/resultado">Resultado</Link>
-      </Button>
+      {(session?.role === "leader" || session?.role === "member") && (
+        <>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/encuesta">Encuesta</Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/resultado">Resultado</Link>
+          </Button>
+        </>
+      )}
       {session?.role === "leader" && (
         <Button asChild variant="ghost" size="sm">
           <Link href="/lider">Panel Lider</Link>
@@ -38,7 +42,12 @@ export function AppHeader() {
         </Button>
       )}
       {session && (
-        <Button type="button" onClick={handleLogout} size="sm" className="rounded-full">
+        <Button
+          type="button"
+          onClick={handleLogout}
+          size="sm"
+          className="rounded-full"
+        >
           Cerrar sesion
         </Button>
       )}
@@ -48,7 +57,10 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link href="/" className="text-lg font-black tracking-tight text-foreground">
+        <Link
+          href="/"
+          className="text-lg font-black tracking-tight text-foreground"
+        >
           App Ministerios
         </Link>
 
