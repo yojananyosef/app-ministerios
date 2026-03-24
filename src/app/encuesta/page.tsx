@@ -90,8 +90,10 @@ export default function EncuestaPage() {
   }, [currentStep, totalSteps]);
 
   const encouragement = useMemo(() => {
-    if (progressPercent < 25) return "Excelente inicio. Tu voz aporta mucho valor.";
-    if (progressPercent < 60) return "Vas muy bien. Cada respuesta fortalece el diagnostico.";
+    if (progressPercent < 25)
+      return "Excelente inicio. Tu voz aporta mucho valor.";
+    if (progressPercent < 60)
+      return "Vas muy bien. Cada respuesta fortalece el diagnostico.";
     if (progressPercent < 90) return "Gran avance. Ya estas cerca del cierre.";
     return "Ultimos pasos. Gracias por completar este proceso con dedicacion.";
   }, [progressPercent]);
@@ -138,14 +140,18 @@ export default function EncuestaPage() {
       return;
     }
 
-    const missingDemographics = DEMOGRAPHIC_QUESTIONS.some((q) => !demographics[q.id]);
+    const missingDemographics = DEMOGRAPHIC_QUESTIONS.some(
+      (q) => !demographics[q.id],
+    );
     if (missingDemographics) {
       setError("Completa las 5 preguntas demograficas antes de enviar.");
       return;
     }
 
     if (totalAnswered !== SURVEY_QUESTIONS.length) {
-      setError("Debes responder las 24 preguntas para obtener un resultado valido.");
+      setError(
+        "Debes responder las 24 preguntas para obtener un resultado valido.",
+      );
       return;
     }
 
@@ -165,7 +171,11 @@ export default function EncuestaPage() {
           dimension: "ministerio" | "mision" | "gestion" | "espiritualidad";
           score: number;
           maxScore: number;
-          level: "Nivel bajo" | "Nivel medio-bajo" | "Nivel adecuado" | "Nivel alto";
+          level:
+            | "Nivel bajo"
+            | "Nivel medio-bajo"
+            | "Nivel adecuado"
+            | "Nivel alto";
           message: string;
         }[];
         totalScore: number;
@@ -245,11 +255,13 @@ export default function EncuestaPage() {
                 {phaseLabel}
               </p>
               <h1 className="text-2xl font-black text-foreground sm:text-3xl">
-                Ruta de Evaluacion
+                Ruta de Exploración
               </h1>
             </div>
             <div className="rounded-2xl bg-primary px-3 py-2 text-center text-primary-foreground">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-primary-foreground/80">Paso</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-primary-foreground/80">
+                Paso
+              </p>
               <p className="text-lg font-black">
                 {currentStep + 1}/{totalSteps}
               </p>
@@ -263,14 +275,18 @@ export default function EncuestaPage() {
             />
           </div>
 
-          <p className="mt-3 text-sm font-semibold text-muted-foreground">{encouragement}</p>
+          <p className="mt-3 text-sm font-semibold text-muted-foreground">
+            {encouragement}
+          </p>
 
           {activeStep?.type === "demographic" && (
             <article className="mt-6 rounded-2xl border border-border bg-muted/40 p-4 sm:p-5">
               <p className="text-xs font-bold uppercase tracking-wider text-primary">
                 Contexto previo
               </p>
-              <h2 className="mt-2 text-lg font-extrabold text-foreground">{activeStep.label}</h2>
+              <h2 className="mt-2 text-lg font-extrabold text-foreground">
+                {activeStep.label}
+              </h2>
               <div className="mt-4 grid gap-2">
                 {activeStep.options.map((option) => {
                   const selected = demographics[activeStep.id] === option;
@@ -305,7 +321,10 @@ export default function EncuestaPage() {
                 <Badge className="rounded-full bg-primary px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-primary-foreground hover:bg-primary">
                   {getDimensionLabel(activeStep.dimension)}
                 </Badge>
-                <Badge variant="outline" className="rounded-full px-2.5 py-1 text-xs font-bold">
+                <Badge
+                  variant="outline"
+                  className="rounded-full px-2.5 py-1 text-xs font-bold"
+                >
                   Item {activeStep.orderInDimension}
                 </Badge>
               </div>
@@ -315,7 +334,7 @@ export default function EncuestaPage() {
               </h2>
 
               <div className="mt-5 grid gap-2">
-                {LIKERT_OPTIONS.map((option, index) => {
+                {LIKERT_OPTIONS.map((option) => {
                   const selected = answers[activeStep.id] === option;
                   return (
                     <Button
