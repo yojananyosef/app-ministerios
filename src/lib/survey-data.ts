@@ -59,13 +59,13 @@ export const DEMOGRAPHIC_QUESTIONS: DemographicQuestion[] = [
   },
   {
     id: "antiguedad",
-    label: "Antiguedad en el ministerio",
-    options: ["Menos de 1 ano", "1-3 anos", "4-6 anos", "7+ anos"],
+    label: "Antigüedad en el ministerio",
+    options: ["Menos de 1 año", "1-3 años", "4-6 años", "7+ años"],
   },
   {
     id: "rol-especifico",
-    label: "Rol especifico",
-    options: ["Coordinacion", "Operacion", "Apoyo espiritual", "Comunicacion", "Otro"],
+    label: "Rol específico",
+    options: ["Coordinación", "Operación", "Apoyo espiritual", "Comunicación", "Otro"],
   },
   {
     id: "apoyo-salud-mental",

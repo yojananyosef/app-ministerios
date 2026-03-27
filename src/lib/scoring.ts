@@ -25,8 +25,8 @@ const DIMENSION_ORDER: DimensionKey[] = [
 
 const DIMENSION_LABELS: Record<DimensionKey, string> = {
   ministerio: "Ministerio",
-  mision: "Mision",
-  gestion: "Gestion",
+  mision: "Misión",
+  gestion: "Gestión",
   espiritualidad: "Espiritualidad",
 };
 

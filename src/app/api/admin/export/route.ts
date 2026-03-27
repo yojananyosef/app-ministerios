@@ -53,11 +53,11 @@ const ADMIN_COLUMNS: ExportColumn[] = [
   { key: "participante", header: "Participante", width: 24 },
   { key: "rol", header: "Rol", width: 12 },
   { key: "ministerio_score", header: "Ministerio", width: 13 },
-  { key: "mision_score", header: "Mision", width: 13 },
-  { key: "gestion_score", header: "Gestion", width: 13 },
+  { key: "mision_score", header: "Misión", width: 13 },
+  { key: "gestion_score", header: "Gestión", width: 13 },
   { key: "espiritualidad_score", header: "Espiritualidad", width: 15 },
   { key: "total", header: "Total", width: 10 },
-  { key: "maximo", header: "Maximo", width: 10 },
+  { key: "maximo", header: "Máximo", width: 10 },
   { key: "porcentaje", header: "%", width: 10 },
 ];
 
@@ -66,11 +66,11 @@ const LEADER_COLUMNS: ExportColumn[] = [
   { key: "ministerio", header: "Ministerio", width: 26 },
   { key: "participante", header: "Participante", width: 24 },
   { key: "ministerio_score", header: "Ministerio", width: 13 },
-  { key: "mision_score", header: "Mision", width: 13 },
-  { key: "gestion_score", header: "Gestion", width: 13 },
+  { key: "mision_score", header: "Misión", width: 13 },
+  { key: "gestion_score", header: "Gestión", width: 13 },
   { key: "espiritualidad_score", header: "Espiritualidad", width: 15 },
   { key: "total", header: "Total", width: 10 },
-  { key: "maximo", header: "Maximo", width: 10 },
+  { key: "maximo", header: "Máximo", width: 10 },
   { key: "porcentaje", header: "%", width: 10 },
 ];
 
@@ -100,6 +100,7 @@ function normalizeRows(data: ExportSubmission[]): ExportRecord[] {
 
     return {
       fecha: fechaFormato,
+      fecha_iso: row.created_at,
       ministerio: row.ministry_name,
       ministerio_id: row.ministry_id,
       participante: row.participant,

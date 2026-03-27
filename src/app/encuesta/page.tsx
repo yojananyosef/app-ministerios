@@ -144,13 +144,13 @@ export default function EncuestaPage() {
       (q) => !demographics[q.id],
     );
     if (missingDemographics) {
-      setError("Completa las 5 preguntas demograficas antes de enviar.");
+      setError("Completa las 5 preguntas demográficas antes de enviar.");
       return;
     }
 
     if (totalAnswered !== SURVEY_QUESTIONS.length) {
       setError(
-        "Debes responder las 24 preguntas para obtener un resultado valido.",
+        "Debes responder las 24 preguntas para obtener un resultado válido.",
       );
       return;
     }
@@ -257,6 +257,12 @@ export default function EncuestaPage() {
               <h1 className="text-2xl font-black text-foreground sm:text-3xl">
                 Ruta de Exploración
               </h1>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                Antes de responder la encuesta, tómate un momento para reconocer
+                el valor de este proceso. Tu participación ayuda a identificar
+                fortalezas y oportunidades en el ministerio, y aporta una base
+                de confianza para el crecimiento colectivo.
+              </p>
             </div>
             <div className="rounded-2xl bg-primary px-3 py-2 text-center text-primary-foreground">
               <p className="text-[10px] font-bold uppercase tracking-widest text-primary-foreground/80">
@@ -394,7 +400,7 @@ export default function EncuestaPage() {
                 disabled={isSubmitting}
                 className="w-full rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 px-4 py-3 text-sm font-extrabold uppercase tracking-wide text-white transition hover:from-cyan-700 hover:to-teal-700 sm:w-auto sm:flex-1"
               >
-                {isSubmitting ? "Enviando..." : "Finalizar evaluacion"}
+                {isSubmitting ? "Enviando..." : "Finalizar evaluación"}
               </Button>
             )}
           </div>
