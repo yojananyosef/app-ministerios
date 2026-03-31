@@ -439,7 +439,7 @@ export default function EncuestaPage() {
               Anterior
             </Button>
 
-            {currentStep < totalSteps - 1 ? (
+            {currentStep < totalStepsWithIntro - 1 ? (
               <Button
                 type="button"
                 onClick={handleNextStep}
