@@ -268,7 +268,7 @@ export default function EncuestaPage() {
               <p className="text-[10px] font-bold uppercase tracking-widest text-primary-foreground/80">
                 Paso
               </p>
-              <p className="text-lg font-black">
+              <p className="text-lg font-black whitespace-nowrap">
                 {currentStep + 1}/{totalSteps}
               </p>
             </div>
