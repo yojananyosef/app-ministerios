@@ -53,29 +53,29 @@ export const MINISTRIES: Ministry[] = [
 
 export const DEMOGRAPHIC_QUESTIONS: DemographicQuestion[] = [
   {
-    id: "edad",
-    label: "Rango de edad",
-    options: ["15-24", "25-34", "35-44", "45-54", "55+"],
+    id: "tiempo-ministerio",
+    label: "¿Cuánto tiempo tiene tu ministerio?",
+    options: ["Meses", "1 - 3 años", "4 - 6 años", "7 o más años"],
   },
   {
-    id: "antiguedad",
-    label: "Antigüedad en el ministerio",
-    options: ["Menos de 1 año", "1-3 años", "4-6 años", "7+ años"],
+    id: "tu-tiempo-en-ministerio",
+    label: "¿Cuánto tiempo tienes tú en este ministerio?",
+    options: ["Soy el/la fundador/a", "Meses", "1 - 3 años", "4 - 6 años", "7 o más años"],
   },
   {
-    id: "rol-especifico",
-    label: "Rol específico",
-    options: ["Coordinación", "Operación", "Apoyo espiritual", "Comunicación", "Otro"],
+    id: "realizacion-ministerio",
+    label: "¿Te sientes completamente realizado/a con lo que tu ministerio es, hace y representa para la obra laico misionera de la IASD?",
+    options: ["Si", "No", "Tal vez", "Prefiero no responder"],
   },
   {
-    id: "apoyo-salud-mental",
-    label: "Has consultado apoyo de salud mental en el ultimo ano?",
-    options: ["Si", "No", "Prefiero no responder"],
+    id: "desistir-ministerio",
+    label: "En algún momento de tu experiencia, ¿has pensado en desistir de este ministerio?",
+    options: ["Si", "No", "Tal vez", "Prefiero no responder"],
   },
   {
-    id: "terapia",
-    label: "Actualmente participas en terapia o acompanamiento profesional?",
-    options: ["Si", "No", "Prefiero no responder"],
+    id: "conocimiento-ministerio",
+    label: "¿Crees que tu ministerio es suficientemente conocido por la hermandad adventista al punto de lograr influir en la multiplicación de ministerios laicos?",
+    options: ["Sí", "No", "Tal vez", "Prefiero no responder"],
   },
 ];
 
