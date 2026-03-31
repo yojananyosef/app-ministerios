@@ -264,12 +264,12 @@ export default function EncuestaPage() {
                 de confianza para el crecimiento colectivo.
               </p>
             </div>
-            <div className="rounded-2xl bg-primary px-3 py-2 text-center text-primary-foreground">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-primary-foreground/80">
+            <div className="rounded-full bg-primary text-primary-foreground w-16 h-16 grid place-items-center">
+              <p className="text-[9px] font-bold uppercase tracking-widest text-primary-foreground/80 leading-none">
                 Paso
               </p>
-              <p className="text-lg font-black whitespace-nowrap">
-                {currentStep + 1}/{totalSteps}
+              <p className="text-sm font-black whitespace-nowrap leading-none">
+                {`${currentStep + 1}\u00A0/\u00A0${totalSteps}`}
               </p>
             </div>
           </div>
