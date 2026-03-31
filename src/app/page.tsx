@@ -46,7 +46,7 @@ export default function Home() {
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
               Esta aplicacion te acompañará en un proceso guiado para identificar fortalezas,
-              oportunidades y pasos concretos de mejora. Tu participacion ayuda a construir una
+              oportunidades y pasos concretos de mejora. Tu participación ayuda a construir una
               vision compartida, cuidada y trazable en el tiempo.
             </p>
 
