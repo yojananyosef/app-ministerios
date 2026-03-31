@@ -19,7 +19,7 @@ function getLandingHref(role: "admin" | "leader" | "member" | undefined): string
 export default function Home() {
   const { session } = useServerSession();
   const ctaHref = useMemo(() => getLandingHref(session?.role), [session?.role]);
-  const ctaLabel = session ? "Entrar a mi espacio" : "Iniciar sesion";
+  const ctaLabel = session ? "Entrar a mi espacio" : "Iniciar sesión";
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-background">
@@ -38,16 +38,16 @@ export default function Home() {
                 priority
               />
               <Badge className="max-w-[calc(100%-4rem)] break-words whitespace-normal rounded-full bg-primary/15 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.18em] text-primary hover:bg-primary/15">
-                Plataforma de Evaluacion de Ministerios de Apoyo
+                Plataforma de Exploración de Ministerios de Apoyo
               </Badge>
             </div>
             <h1 className="w-full text-3xl font-black leading-tight tracking-tight text-foreground sm:text-5xl">
-              Tu ministerio merece una mirada clara para crecer con proposito.
+              Tu ministerio merece una mirada clara para crecer con propósito.
             </h1>
             <p className="mt-5 w-full min-w-0 text-base leading-7 text-muted-foreground sm:text-lg">
-              Esta aplicacion te acompañará en un proceso guiado para identificar fortalezas,
+              Esta aplicación te acompañará en un proceso guiado para identificar fortalezas,
               oportunidades y pasos concretos de mejora. Tu participación ayuda a construir una
-              vision compartida, cuidada y trazable en el tiempo.
+              visión compartida, cuidada y trazable en el tiempo.
             </p>
 
             <Card className="mt-8 border-border bg-muted/40 py-4">
@@ -71,11 +71,11 @@ export default function Home() {
             {[
               {
                 icon: TrendingUp,
-                text: "Proceso guiado, claro y facil de completar",
+                text: "Proceso guiado, claro y fácil de completar",
               },
               {
                 icon: CheckCircle2,
-                text: "Resultados para ver fortalezas y areas de crecimiento",
+                text: "Resultados para ver fortalezas y áreas de crecimiento",
               },
               {
                 icon: ShieldCheck,
@@ -83,7 +83,7 @@ export default function Home() {
               },
               {
                 icon: Users,
-                text: "Acompanamiento para tomar mejores decisiones en equipo",
+                text: "Acompañamiento para tomar mejores decisiones en equipo",
               },
             ].map((item) => {
               const Icon = item.icon;
@@ -106,7 +106,7 @@ export default function Home() {
               <CardContent className="pt-0">
               <p className="font-extrabold">Confidencialidad y confianza</p>
               <p className="mt-1">
-                Tu informacion se maneja con responsabilidad para proteger a cada persona y a
+                Tu información se maneja con responsabilidad para proteger a cada persona y a
                 cada ministerio.
               </p>
               </CardContent>
