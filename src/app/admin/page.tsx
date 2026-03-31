@@ -476,7 +476,8 @@ export default function AdminPage() {
               />
             </div>
             <div className="lg:col-span-1">
-              <div className="mb-2 flex items-center justify-end gap-2">
+              <ScoreDistributionHistogram items={scoreDistribution} />
+              <div className="mt-3 flex items-center justify-end gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Buckets
                 </span>
@@ -494,7 +495,6 @@ export default function AdminPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <ScoreDistributionHistogram items={scoreDistribution} />
             </div>
           </div>
 

@@ -59,9 +59,14 @@ export function AppHeader() {
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
         <Link
           href="/"
-          className="text-lg font-black tracking-tight text-foreground"
+          className="flex items-center gap-2 text-lg font-black tracking-tight text-foreground"
         >
-          App Ministerios
+          <img
+            src="/fe-chile-logo.png"
+            alt="Fe Chile"
+            className="h-8 w-8 rounded-full border border-border bg-white p-0.5"
+          />
+          <span>App Ministerios</span>
         </Link>
 
         <button

@@ -115,7 +115,7 @@ export default function EncuestaPage() {
     if (progressPercent < 60)
       return "Vas muy bien. Cada respuesta fortalece el diagnostico.";
     if (progressPercent < 90) return "Gran avance. Ya estas cerca del cierre.";
-    return "Ultimos pasos. Gracias por completar este proceso con dedicacion.";
+    return "Últimos pasos. Gracias por completar este proceso con dedicación.";
   }, [progressPercent]);
 
   useEffect(() => {

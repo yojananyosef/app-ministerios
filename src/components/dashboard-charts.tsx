@@ -166,11 +166,11 @@ export function RecentTrendChart({ points, maxScore }: RecentTrendChartProps) {
           </p>
         ) : (
           <>
-            <ChartContainer config={chartConfig} className="h-[220px] w-full">
+            <ChartContainer config={chartConfig} className="h-[240px] w-full p-2">
               <AreaChart
                 accessibilityLayer
                 data={chartData}
-                margin={{ left: 12, right: 12, top: 4, bottom: 4 }}
+                margin={{ left: 14, right: 14, top: 12, bottom: 12 }}
               >
                 <CartesianGrid vertical={false} />
                 <XAxis
