@@ -20,6 +20,11 @@ const LIKERT_OPTIONS: LikertOption[] = [
   "Siempre",
 ];
 
+type IntroStep = {
+  type: "intro";
+  text: string;
+};
+
 type DemographicStep = {
   type: "demographic";
   id: string;
@@ -35,7 +40,7 @@ type QuestionStep = {
   dimension: DimensionKey;
 };
 
-type StepItem = DemographicStep | QuestionStep;
+type StepItem = IntroStep | DemographicStep | QuestionStep;
 
 export default function EncuestaPage() {
   const router = useRouter();
@@ -47,6 +52,11 @@ export default function EncuestaPage() {
   const [currentStep, setCurrentStep] = useState(0);
 
   const steps = useMemo<StepItem[]>(() => {
+    const introStep: StepItem = {
+      type: "intro",
+      text: "Antes de responder la encuesta, tómate un momento para reconocer el valor de este proceso. Tu participación ayuda a identificar fortalezas y oportunidades en el ministerio, y aporta una base de confianza para el crecimiento colectivo.",
+    };
+
     const demographicSteps: StepItem[] = DEMOGRAPHIC_QUESTIONS.map((item) => ({
       type: "demographic",
       id: item.id,
@@ -62,12 +72,14 @@ export default function EncuestaPage() {
       dimension: item.dimension,
     }));
 
-    return [...demographicSteps, ...questionSteps];
+    return [introStep, ...demographicSteps, ...questionSteps];
   }, []);
 
-  const totalSteps = steps.length;
+  const totalStepsWithIntro = steps.length;
+  const totalSteps = DEMOGRAPHIC_QUESTIONS.length + SURVEY_QUESTIONS.length;
   const activeStep = steps[currentStep];
   const totalAnswered = Object.keys(answers).length;
+  const displayStep = currentStep === 0 ? 0 : currentStep;
 
   const completedSteps = useMemo(() => {
     return steps.reduce((sum, step) => {
@@ -75,19 +87,27 @@ export default function EncuestaPage() {
         return demographics[step.id] ? sum + 1 : sum;
       }
 
-      return answers[step.id] ? sum + 1 : sum;
+      if (step.type === "question") {
+        return answers[step.id] ? sum + 1 : sum;
+      }
+
+      return sum;
     }, 0);
   }, [answers, demographics, steps]);
 
   const progressPercent = Math.round((completedSteps / totalSteps) * 100);
 
   const phaseLabel = useMemo(() => {
-    if (currentStep < DEMOGRAPHIC_QUESTIONS.length) return "Contexto Personal";
-    const percent = Math.round((currentStep / totalSteps) * 100);
+    if (currentStep === 0) return "Introducción";
+    if (currentStep <= DEMOGRAPHIC_QUESTIONS.length) return "Contexto Personal";
+
+    const answeredQuestions = Math.max(0, currentStep - DEMOGRAPHIC_QUESTIONS.length);
+    const percent = Math.round((answeredQuestions / SURVEY_QUESTIONS.length) * 100);
+
     if (percent < 35) return "Despegue";
     if (percent < 70) return "Ritmo Sostenido";
     return "Tramo Final";
-  }, [currentStep, totalSteps]);
+  }, [currentStep]);
 
   const encouragement = useMemo(() => {
     if (progressPercent < 25)
@@ -111,6 +131,7 @@ export default function EncuestaPage() {
   const canAdvanceCurrentStep = () => {
     if (!activeStep) return false;
 
+    if (activeStep.type === "intro") return true;
     if (activeStep.type === "demographic") {
       return Boolean(demographics[activeStep.id]);
     }
@@ -125,8 +146,8 @@ export default function EncuestaPage() {
       return;
     }
 
-    if (currentStep >= totalSteps - 1) return;
-    setCurrentStep((prev) => Math.min(prev + 1, totalSteps - 1));
+    if (currentStep >= totalStepsWithIntro - 1) return;
+    setCurrentStep((prev) => Math.min(prev + 1, totalStepsWithIntro - 1));
   };
 
   const handlePreviousStep = () => {
@@ -248,44 +269,76 @@ export default function EncuestaPage() {
     <div className="min-h-screen bg-background">
       <AppHeader />
       <main className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
-        <section className="rounded-3xl border border-border bg-card p-5 shadow-xl shadow-primary/10 sm:p-7">
-          <div className="flex items-center justify-between gap-3">
-            <div>
+        <section className="relative rounded-3xl border border-border bg-card p-5 shadow-xl shadow-primary/10 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
+            <div className="min-w-0">
               <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-primary">
                 {phaseLabel}
               </p>
               <h1 className="text-2xl font-black text-foreground sm:text-3xl">
                 Ruta de Exploración
               </h1>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                Antes de responder la encuesta, tómate un momento para reconocer
-                el valor de este proceso. Tu participación ayuda a identificar
-                fortalezas y oportunidades en el ministerio, y aporta una base
-                de confianza para el crecimiento colectivo.
-              </p>
+              {currentStep === 0 ? (
+                <div className="mt-3 text-sm leading-relaxed text-muted-foreground space-y-3">
+                  <p>
+                    El presente instrumento tiene como objetivo explorar el
+                    funcionamiento integral de los ministerios de apoyo,
+                    considerando aspectos relacionados con el concepto de
+                    ministerio, su orientación misionera, su gestión
+                    organizacional y su experiencia espiritual. Los resultados
+                    permitirán identificar fortalezas y áreas de mejora,
+                    contribuyendo al crecimiento y desarrollo de cada ministerio.
+                  </p>
+                  <p>
+                    No existen respuestas correctas o incorrectas. Se solicita
+                    responder con sinceridad según su experiencia personal
+                    dentro del ministerio.
+                  </p>
+                  <p>
+                    Marque la opción que mejor represente su realidad,
+                    utilizando la siguiente escala:
+                  </p>
+                  <ul className="list-disc pl-5">
+                    <li>Nunca</li>
+                    <li>Raramente</li>
+                    <li>A veces</li>
+                    <li>Con frecuencia</li>
+                    <li>Siempre</li>
+                  </ul>
+                </div>
+              ) : (
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                  Sigue completando para llegar al final. Cada respuesta suma.
+                </p>
+              )}
             </div>
-            <div className="relative">
+
+            {currentStep > 0 && (
               <div className="h-16 w-16 rounded-full bg-primary text-primary-foreground flex flex-col items-center justify-center text-center leading-tight shadow-lg">
                 <span className="text-[10px] font-black uppercase tracking-widest leading-tight">
                   Paso
                 </span>
                 <span className="text-sm font-black whitespace-nowrap leading-none">
-                  {`${currentStep + 1}\u00A0/\u00A0${totalSteps}`}
+                  {`${displayStep}\u00A0/\u00A0${totalSteps}`}
                 </span>
               </div>
-            </div>
+            )}
           </div>
 
-          <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-primary via-chart-3 to-chart-2 transition-all duration-300"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
+          {currentStep > 0 && (
+            <>
+              <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-primary via-chart-3 to-chart-2 transition-all duration-300"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
 
-          <p className="mt-3 text-sm font-semibold text-muted-foreground">
-            {encouragement}
-          </p>
+              <p className="mt-3 text-sm font-semibold text-muted-foreground">
+                {encouragement}
+              </p>
+            </>
+          )}
 
           {activeStep?.type === "demographic" && (
             <article className="mt-6 rounded-2xl border border-border bg-muted/40 p-4 sm:p-5">
