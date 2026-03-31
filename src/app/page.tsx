@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo } from "react";
+import { CheckCircle2, ShieldCheck, Users, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,17 +28,28 @@ export default function Home() {
       <main className="relative mx-auto flex w-full max-w-screen-xl flex-1 flex-col px-4 py-10 sm:px-6 lg:py-14">
         <section className="grid gap-8 rounded-3xl border border-border bg-card/90 p-4 sm:p-6 md:p-8 shadow-xl shadow-primary/10 lg:grid-cols-2 lg:items-center">
           <div>
-            <Badge className="mb-4 rounded-full bg-primary/15 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.18em] text-primary hover:bg-primary/15">
-              Plataforma de Evaluacion Ministerial
-            </Badge>
+            <div className="mb-4 flex items-center gap-3">
+              <Image
+                src="/fe-chile-logo.png"
+                alt="Fe Chile"
+                width={56}
+                height={56}
+                className="rounded-full border border-primary/30 bg-white p-1"
+                priority
+              />
+              <Badge className="rounded-full bg-primary/15 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.18em] text-primary hover:bg-primary/15">
+                Plataforma de Evaluacion de Ministerios de Apoyo
+              </Badge>
+            </div>
             <h1 className="max-w-xl text-4xl font-black leading-tight tracking-tight text-foreground sm:text-5xl">
               Tu ministerio merece una mirada clara para crecer con proposito.
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-              Esta aplicacion te acompana en un proceso guiado para identificar fortalezas,
+              Esta aplicacion te acompañará en un proceso guiado para identificar fortalezas,
               oportunidades y pasos concretos de mejora. Tu participacion ayuda a construir una
               vision compartida, cuidada y trazable en el tiempo.
             </p>
+
             <Card className="mt-8 border-border bg-muted/40 py-4">
               <CardContent className="pt-0">
                 <p className="text-sm font-bold text-foreground">Antes de comenzar</p>
@@ -56,18 +69,38 @@ export default function Home() {
 
           <div className="grid gap-3">
             {[
-              "Proceso guiado, claro y facil de completar",
-              "Resultados para ver fortalezas y areas de crecimiento",
-              "Privacidad cuidada para cada ministerio",
-              "Acompanamiento para tomar mejores decisiones en equipo",
-            ].map((item) => (
-              <Card
-                key={item}
-                className="rounded-2xl border-border bg-card py-4 text-sm font-semibold text-foreground shadow-sm"
-              >
-                <CardContent className="pt-0">{item}</CardContent>
-              </Card>
-            ))}
+              {
+                icon: TrendingUp,
+                text: "Proceso guiado, claro y facil de completar",
+              },
+              {
+                icon: CheckCircle2,
+                text: "Resultados para ver fortalezas y areas de crecimiento",
+              },
+              {
+                icon: ShieldCheck,
+                text: "Privacidad cuidada para cada ministerio",
+              },
+              {
+                icon: Users,
+                text: "Acompanamiento para tomar mejores decisiones en equipo",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <Card
+                  key={item.text}
+                  className="rounded-2xl border-border bg-card py-4 text-sm font-semibold text-foreground shadow-sm"
+                >
+                  <CardContent className="pt-0">
+                    <div className="flex items-center gap-2">
+                      <Icon className="h-4 w-4 text-primary" />
+                      <span>{item.text}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
 
             <Card className="rounded-2xl border-emerald-200 bg-emerald-50 py-4 text-sm text-emerald-900">
               <CardContent className="pt-0">
