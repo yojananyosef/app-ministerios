@@ -19,7 +19,7 @@ const bodyFont = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: "App Ministerios MVP",
+  title: "Fe Chile - App Ministerios de Apoyo",
   description: "Diagnostico integral para ministerios de apoyo",
   viewport: {
     width: "device-width",
