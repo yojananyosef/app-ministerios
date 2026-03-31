@@ -28,7 +28,7 @@ export default function Home() {
       <main className="relative mx-auto flex w-full max-w-screen-xl flex-1 flex-col px-4 py-10 sm:px-6 lg:py-14">
         <section className="grid gap-8 rounded-3xl border border-border bg-card/90 p-4 sm:p-6 md:p-8 shadow-xl shadow-primary/10 lg:grid-cols-2 lg:items-center">
           <div>
-            <div className="mb-4 flex items-center gap-3">
+            <div className="mb-4 flex max-w-full items-center gap-3 overflow-hidden">
               <Image
                 src="/fe-chile-logo.png"
                 alt="Fe Chile"
@@ -37,14 +37,14 @@ export default function Home() {
                 className="rounded-full border border-primary/30 bg-white p-1"
                 priority
               />
-              <Badge className="rounded-full bg-primary/15 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.18em] text-primary hover:bg-primary/15">
+              <Badge className="max-w-[calc(100%-4rem)] break-words whitespace-normal rounded-full bg-primary/15 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.18em] text-primary hover:bg-primary/15">
                 Plataforma de Evaluacion de Ministerios de Apoyo
               </Badge>
             </div>
-            <h1 className="max-w-xl text-4xl font-black leading-tight tracking-tight text-foreground sm:text-5xl">
+            <h1 className="w-full text-3xl font-black leading-tight tracking-tight text-foreground sm:text-5xl">
               Tu ministerio merece una mirada clara para crecer con proposito.
             </h1>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
+            <p className="mt-5 w-full min-w-0 text-base leading-7 text-muted-foreground sm:text-lg">
               Esta aplicacion te acompañará en un proceso guiado para identificar fortalezas,
               oportunidades y pasos concretos de mejora. Tu participación ayuda a construir una
               vision compartida, cuidada y trazable en el tiempo.
