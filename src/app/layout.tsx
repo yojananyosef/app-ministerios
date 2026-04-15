@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bitter, Nunito, Geist } from "next/font/google";
 import "./globals.css";
 import { SyncAgent } from "@/components/sync-agent";
@@ -21,12 +21,13 @@ const bodyFont = Nunito({
 export const metadata: Metadata = {
   title: "Fe Chile - App Ministerios de Apoyo",
   description: "Diagnostico integral para ministerios de apoyo",
-  viewport: {
-    width: "device-width",
-    initialScale: 1,
-    minimumScale: 1,
-    maximumScale: 1,
-  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  minimumScale: 1,
+  maximumScale: 1,
 };
 
 export default function RootLayout({

@@ -79,6 +79,63 @@ export const DEMOGRAPHIC_QUESTIONS: DemographicQuestion[] = [
   },
 ];
 
+export const FE_STUDY_QUESTIONS: DemographicQuestion[] = [
+  {
+    id: "fe-1",
+    label:
+      "Segun tu comprension, cual de estas alternativas describe mejor que es FE Chile?",
+    options: [
+      "A) Es un ministerio que busca hacer redes con otros ministerios a fin de avanzar con la obra misionera de la IASD.",
+      "B) Es una organizacion disidente que trabaja en funcion de atraer miembros adventistas a su proyecto y hacerse conocida nacionalmente.",
+      "C) Se trata de un movimiento misionero que busca involucrar a emprendedores con sus recursos en proyectos diversos.",
+      "D) Se trata de una agrupacion de laicos liberales que buscan fortalecer la obra laica de la IASD apoyando proyectos y ministerios sociales; e incentivando a los emprendedores, empresarios y profesionales adventistas a tener la mision como su estilo de vida.",
+    ],
+  },
+  {
+    id: "fe-2",
+    label:
+      "Segun tu comprension, cual de estas alternativas describe correctamente lo que FE representa para la IASD?",
+    options: [
+      "A) FE representa la obra laico-misionera de la IASD, dando a conocer el impacto evangelistico que los dones, talentos, recursos y tiempo de cada miembro adventista pueden llegar a alcanzar una vez que sean implicados a la mision que Cristo nos confio.",
+      "B) FE representa el grupo de profesionales adventistas que desean formar redes que expandan sus negocios en el medio adventista.",
+      "C) FE no tiene una representacion relevante para la IASD actualmente.",
+      "D) FE representa un ministerio de la organizacion que busca maneras de conseguir recursos para los proyectos que conoce.",
+    ],
+  },
+  {
+    id: "fe-3",
+    label: "Segun tu comprension, que significa ser un Ministerio de FE?",
+    options: [
+      "A) Significa recibir apoyo economico para solventar necesidades del ministerio.",
+      "B) Significa desarrollarse bajo criterios y reglamentos dictados por FE para la ejecucion de proyectos misioneros.",
+      "C) Significa trabajar en unidad de proposito, aunque con diferentes iniciativas misioneras, con el objetivo de inspirar e impulsar a los miembros adventistas a vivir la mision en su dia a dia.",
+      "D) La verdad es que aun no comprendo lo que conforma hacer parte de FE con mi ministerio.",
+    ],
+  },
+  {
+    id: "fe-4",
+    label:
+      "Segun tu comprension, como FE logra contribuir con los ministerios de apoyo de la IASD?",
+    options: [
+      "A) FE los hace visibles desde sus redes sociales para que los ministerios sean mas conocidos.",
+      "B) FE visibiliza a los ministerios difundiendo sus proyectos y testimonios, creando redes de apoyo con otros ministerios, orientando y capacitando en diferentes areas de desarrollo, recaudando fondos en instancias especificas en las que profesionales y emprendedores adventistas deciden contribuir con sus iniciativas misioneras.",
+      "C) Consiguiendo recursos para mantener a los ministerios activos en la mision.",
+      "D) Ayudando a los ministerios a formalizarse y crear su persona juridica para desarrollar proyectos confiables.",
+    ],
+  },
+  {
+    id: "fe-5",
+    label:
+      "En tu comprension, con que fundamentos FE se desarrolla y busca involucrarse con los miembros adventistas laicos?",
+    options: [
+      "A) FE se desarrolla conforme lo oriente la Union Chilena desde cada campo y sus necesidades locales.",
+      "B) FE se fundamenta en un ideal misionero de multiplicar y ejecutar proyectos adventistas.",
+      "C) FE se rige por principios de unidad, fidelidad y mision, resguardando estatutos legales que son reconocidos por la Division Sur Americana y de esta manera busca apoyar a la IASD con el total involucramiento de los laicos adventistas en la mision de manera continua, permanente y alineados a los principios y creencias biblicos.",
+      "D) FE se desarrolla de acuerdo con lo que dicten sus fundadores.",
+    ],
+  },
+];
+
 export const SURVEY_QUESTIONS: SurveyQuestion[] = [
   {
     id: "ministerio-1",

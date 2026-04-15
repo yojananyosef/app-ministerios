@@ -29,7 +29,92 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { DEMOGRAPHIC_QUESTIONS, FE_STUDY_QUESTIONS } from "@/lib/survey-data";
 import { useServerSession } from "@/lib/use-server-session";
+
+type InsightOption = {
+  option: string;
+  code: string;
+  text: string;
+  count: number;
+  percent: number;
+};
+
+type QuestionInsight = {
+  id: string;
+  label: string;
+  total: number;
+  withoutAnswer: number;
+  options: InsightOption[];
+  topOption: InsightOption | null;
+};
+
+function splitOption(option: string) {
+  const match = option.match(/^([A-D])\)\s*(.*)$/);
+  if (!match) {
+    return { code: "", text: option };
+  }
+
+  return {
+    code: `${match[1]})`,
+    text: match[2],
+  };
+}
+
+function buildQuestionInsights(
+  questions: Array<{ id: string; label: string; options: string[] }>,
+  rows: DashboardRow[],
+): QuestionInsight[] {
+  return questions.map((question) => {
+    const counts = question.options.reduce<Record<string, number>>((acc, option) => {
+      acc[option] = 0;
+      return acc;
+    }, {});
+
+    let withoutAnswer = 0;
+
+    rows.forEach((row) => {
+      const answer = row.demographics?.[question.id];
+      if (!answer) {
+        withoutAnswer += 1;
+        return;
+      }
+
+      if (Object.prototype.hasOwnProperty.call(counts, answer)) {
+        counts[answer] += 1;
+        return;
+      }
+
+      withoutAnswer += 1;
+    });
+
+    const total = rows.length;
+    const options = question.options.map((option) => {
+      const count = counts[option] ?? 0;
+      const percent = total ? Math.round((count / total) * 100) : 0;
+      const parts = splitOption(option);
+
+      return {
+        option,
+        code: parts.code,
+        text: parts.text,
+        count,
+        percent,
+      };
+    });
+
+    const topOption = [...options].sort((a, b) => b.count - a.count)[0] ?? null;
+
+    return {
+      id: question.id,
+      label: question.label,
+      total,
+      withoutAnswer,
+      options,
+      topOption,
+    };
+  });
+}
 
 type DashboardRow = {
   id: string;
@@ -38,6 +123,7 @@ type DashboardRow = {
   ministryName: string;
   participant: string;
   role: "admin" | "leader" | "member";
+  demographics: Record<string, string>;
   totalScore: number;
   totalMax: number;
   dimensionScores: Record<string, number>;
@@ -292,6 +378,16 @@ export default function AdminPage() {
       .sort((a, b) => b.criticalDimensions.length - a.criticalDimensions.length);
   }, [ministryDimensionHeatmap]);
 
+  const fePerceptionInsights = useMemo(
+    () => buildQuestionInsights(FE_STUDY_QUESTIONS, filteredRows),
+    [filteredRows],
+  );
+
+  const demographicInsights = useMemo(
+    () => buildQuestionInsights(DEMOGRAPHIC_QUESTIONS, filteredRows),
+    [filteredRows],
+  );
+
   useEffect(() => {
     if (isLoading || !session || session.role !== "admin") return;
 
@@ -497,6 +593,111 @@ export default function AdminPage() {
               </div>
             </div>
           </div>
+
+          <section className="mt-6 rounded-2xl border border-border bg-muted/30 p-4 sm:p-5">
+            <h2 className="text-lg font-extrabold text-foreground">
+              Como visualizan los ministerios a FE Chile
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Distribucion de respuestas del bloque previo (Estudio FE), con el mismo filtro de
+              ministerio aplicado arriba.
+            </p>
+
+            {filteredRows.length === 0 ? (
+              <p className="mt-3 text-sm text-muted-foreground">
+                Aun no hay respuestas para mostrar percepcion sobre FE.
+              </p>
+            ) : (
+              <div className="mt-4 grid gap-3 lg:grid-cols-2">
+                {fePerceptionInsights.map((question) => (
+                  <div key={question.id} className="rounded-xl border border-border bg-card p-3">
+                    <p className="text-sm font-extrabold leading-6 text-foreground">{question.label}</p>
+                    <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span>Base: {question.total} respuestas</span>
+                      <span>Sin respuesta: {question.withoutAnswer}</span>
+                    </div>
+
+                    <div className="mt-3 space-y-2">
+                      {question.options.map((item) => (
+                        <div key={item.option}>
+                          <div className="mb-1 flex items-center justify-between gap-2 text-xs font-semibold text-foreground">
+                            <span>{item.code || "Opcion"}</span>
+                            <span>
+                              {item.count} ({item.percent}%)
+                            </span>
+                          </div>
+                          <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
+                            <div
+                              className="h-full rounded-full bg-primary"
+                              style={{ width: `${item.percent}%` }}
+                            />
+                          </div>
+                          <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{item.text}</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    {question.topOption && (
+                      <p className="mt-3 text-xs text-muted-foreground">
+                        Tendencia principal: {question.topOption.code || "Opcion"} con{" "}
+                        {question.topOption.percent}%.
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="mt-6 rounded-2xl border border-border bg-muted/30 p-4 sm:p-5">
+            <h2 className="text-lg font-extrabold text-foreground">Panorama de datos demograficos</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Distribucion por alternativa en las 5 preguntas demograficas del instrumento.
+            </p>
+
+            {filteredRows.length === 0 ? (
+              <p className="mt-3 text-sm text-muted-foreground">
+                Aun no hay respuestas para mostrar tendencias demograficas.
+              </p>
+            ) : (
+              <div className="mt-4 grid gap-3 lg:grid-cols-2">
+                {demographicInsights.map((question) => (
+                  <div key={question.id} className="rounded-xl border border-border bg-card p-3">
+                    <p className="text-sm font-extrabold leading-6 text-foreground">{question.label}</p>
+                    <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span>Base: {question.total} respuestas</span>
+                      <span>Sin respuesta: {question.withoutAnswer}</span>
+                    </div>
+
+                    <div className="mt-3 space-y-2">
+                      {question.options.map((item) => (
+                        <div key={item.option}>
+                          <div className="mb-1 flex items-center justify-between gap-2 text-xs font-semibold text-foreground">
+                            <span className="text-[11px] leading-4">{item.text}</span>
+                            <span>
+                              {item.count} ({item.percent}%)
+                            </span>
+                          </div>
+                          <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
+                            <div
+                              className="h-full rounded-full bg-chart-2"
+                              style={{ width: `${item.percent}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {question.topOption && (
+                      <p className="mt-3 text-xs text-muted-foreground">
+                        Tendencia principal: {question.topOption.text} con {question.topOption.percent}%.
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
 
           {ministryAlerts.length > 0 && (
             <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4">

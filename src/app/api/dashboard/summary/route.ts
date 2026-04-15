@@ -27,7 +27,7 @@ export async function GET() {
   let query = supabase
     .from("survey_submissions")
     .select(
-      "id,created_at,ministry_id,ministry_name,participant,role,dimension_scores,total_score,total_max",
+      "id,created_at,ministry_id,ministry_name,participant,role,demographics,dimension_scores,total_score,total_max",
     )
     .order("created_at", { ascending: false })
     .limit(500);
@@ -49,6 +49,7 @@ export async function GET() {
     ministryName: item.ministry_name,
     participant: item.participant,
     role: item.role,
+    demographics: (item.demographics ?? {}) as Record<string, string>,
     totalScore: item.total_score,
     totalMax: item.total_max,
     dimensionScores: (item.dimension_scores ?? {}) as Record<string, number>,

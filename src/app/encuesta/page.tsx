@@ -7,7 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { calculateSurveyResult } from "@/lib/scoring";
 import { getDimensionLabel } from "@/lib/scoring";
-import { DEMOGRAPHIC_QUESTIONS, SURVEY_QUESTIONS } from "@/lib/survey-data";
+import {
+  DEMOGRAPHIC_QUESTIONS,
+  FE_STUDY_QUESTIONS,
+  SURVEY_QUESTIONS,
+} from "@/lib/survey-data";
 import { setSession, saveSubmission } from "@/lib/storage";
 import { useServerSession } from "@/lib/use-server-session";
 import type { DimensionKey, LikertOption, SurveyAnswers } from "@/lib/types";
@@ -25,6 +29,13 @@ type IntroStep = {
   text: string;
 };
 
+type FeStudyStep = {
+  type: "fe";
+  id: string;
+  label: string;
+  options: string[];
+};
+
 type DemographicStep = {
   type: "demographic";
   id: string;
@@ -40,11 +51,12 @@ type QuestionStep = {
   dimension: DimensionKey;
 };
 
-type StepItem = IntroStep | DemographicStep | QuestionStep;
+type StepItem = IntroStep | FeStudyStep | DemographicStep | QuestionStep;
 
 export default function EncuestaPage() {
   const router = useRouter();
   const { session, isLoading } = useServerSession();
+  const [feStudyAnswers, setFeStudyAnswers] = useState<Record<string, string>>({});
   const [demographics, setDemographics] = useState<Record<string, string>>({});
   const [answers, setAnswers] = useState<SurveyAnswers>({});
   const [error, setError] = useState("");
@@ -56,6 +68,13 @@ export default function EncuestaPage() {
       type: "intro",
       text: "Antes de responder la encuesta, tómate un momento para reconocer el valor de este proceso. Tu participación ayuda a identificar fortalezas y oportunidades en el ministerio, y aporta una base de confianza para el crecimiento colectivo.",
     };
+
+    const feStudySteps: StepItem[] = FE_STUDY_QUESTIONS.map((item) => ({
+      type: "fe",
+      id: item.id,
+      label: item.label,
+      options: item.options,
+    }));
 
     const demographicSteps: StepItem[] = DEMOGRAPHIC_QUESTIONS.map((item) => ({
       type: "demographic",
@@ -72,17 +91,50 @@ export default function EncuestaPage() {
       dimension: item.dimension,
     }));
 
-    return [introStep, ...demographicSteps, ...questionSteps];
+    return [introStep, ...feStudySteps, ...demographicSteps, ...questionSteps];
   }, []);
 
   const totalStepsWithIntro = steps.length;
-  const totalSteps = DEMOGRAPHIC_QUESTIONS.length + SURVEY_QUESTIONS.length;
+  const totalSteps =
+    FE_STUDY_QUESTIONS.length +
+    DEMOGRAPHIC_QUESTIONS.length +
+    SURVEY_QUESTIONS.length;
   const activeStep = steps[currentStep];
   const totalAnswered = Object.keys(answers).length;
-  const displayStep = currentStep === 0 ? 0 : currentStep;
+
+  const sectionCounter = useMemo(() => {
+    if (currentStep === 0 || !activeStep) return null;
+
+    if (activeStep.type === "fe") {
+      return {
+        shortLabel: "FE",
+        current: currentStep,
+        total: FE_STUDY_QUESTIONS.length,
+      };
+    }
+
+    if (activeStep.type === "demographic") {
+      return {
+        shortLabel: "DEMO",
+        current: currentStep - FE_STUDY_QUESTIONS.length,
+        total: DEMOGRAPHIC_QUESTIONS.length,
+      };
+    }
+
+    return {
+      shortLabel: "INSTR",
+      current:
+        currentStep - FE_STUDY_QUESTIONS.length - DEMOGRAPHIC_QUESTIONS.length,
+      total: SURVEY_QUESTIONS.length,
+    };
+  }, [activeStep, currentStep]);
 
   const completedSteps = useMemo(() => {
     return steps.reduce((sum, step) => {
+      if (step.type === "fe") {
+        return feStudyAnswers[step.id] ? sum + 1 : sum;
+      }
+
       if (step.type === "demographic") {
         return demographics[step.id] ? sum + 1 : sum;
       }
@@ -93,15 +145,21 @@ export default function EncuestaPage() {
 
       return sum;
     }, 0);
-  }, [answers, demographics, steps]);
+  }, [answers, demographics, feStudyAnswers, steps]);
 
   const progressPercent = Math.round((completedSteps / totalSteps) * 100);
 
   const phaseLabel = useMemo(() => {
     if (currentStep === 0) return "Introducción";
-    if (currentStep <= DEMOGRAPHIC_QUESTIONS.length) return "Contexto Personal";
+    if (currentStep <= FE_STUDY_QUESTIONS.length) return "Estudio FE";
+    if (currentStep <= FE_STUDY_QUESTIONS.length + DEMOGRAPHIC_QUESTIONS.length) {
+      return "Contexto Personal";
+    }
 
-    const answeredQuestions = Math.max(0, currentStep - DEMOGRAPHIC_QUESTIONS.length);
+    const answeredQuestions = Math.max(
+      0,
+      currentStep - FE_STUDY_QUESTIONS.length - DEMOGRAPHIC_QUESTIONS.length,
+    );
     const percent = Math.round((answeredQuestions / SURVEY_QUESTIONS.length) * 100);
 
     if (percent < 35) return "Despegue";
@@ -132,6 +190,9 @@ export default function EncuestaPage() {
     if (!activeStep) return false;
 
     if (activeStep.type === "intro") return true;
+    if (activeStep.type === "fe") {
+      return Boolean(feStudyAnswers[activeStep.id]);
+    }
     if (activeStep.type === "demographic") {
       return Boolean(demographics[activeStep.id]);
     }
@@ -161,6 +222,12 @@ export default function EncuestaPage() {
       return;
     }
 
+    const missingFeStudy = FE_STUDY_QUESTIONS.some((q) => !feStudyAnswers[q.id]);
+    if (missingFeStudy) {
+      setError("Completa las 5 preguntas del Estudio de FE antes de enviar.");
+      return;
+    }
+
     const missingDemographics = DEMOGRAPHIC_QUESTIONS.some(
       (q) => !demographics[q.id],
     );
@@ -183,6 +250,16 @@ export default function EncuestaPage() {
 
     setIsSubmitting(true);
     setError("");
+
+    const demographicsPayload = {
+      ...demographics,
+      ...Object.fromEntries(
+        FE_STUDY_QUESTIONS.map((question) => [
+          question.id,
+          feStudyAnswers[question.id] ?? "",
+        ]),
+      ),
+    };
 
     let apiResult: {
       ok: boolean;
@@ -213,7 +290,7 @@ export default function EncuestaPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          demographics,
+          demographics: demographicsPayload,
           answers,
         }),
       });
@@ -252,7 +329,7 @@ export default function EncuestaPage() {
       ministryName: session.ministryName,
       role: session.role,
       participant: session.displayName,
-      demographics,
+      demographics: demographicsPayload,
       answers,
       result: apiResult.result,
       syncStatus,
@@ -313,13 +390,13 @@ export default function EncuestaPage() {
               )}
             </div>
 
-            {currentStep > 0 && (
+            {sectionCounter && (
               <div className="h-16 w-16 rounded-full bg-primary text-primary-foreground flex flex-col items-center justify-center text-center leading-tight shadow-lg">
                 <span className="text-[10px] font-black uppercase tracking-widest leading-tight">
-                  Paso
+                  {sectionCounter.shortLabel}
                 </span>
                 <span className="text-sm font-black whitespace-nowrap leading-none">
-                  {`${displayStep}\u00A0/\u00A0${totalSteps}`}
+                  {`${sectionCounter.current}\u00A0/\u00A0${sectionCounter.total}`}
                 </span>
               </div>
             )}
@@ -363,6 +440,42 @@ export default function EncuestaPage() {
                         }))
                       }
                       className={`rounded-xl border px-3 py-3 text-left text-sm font-bold transition ${
+                        selected
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-background text-foreground hover:border-primary/60"
+                      }`}
+                    >
+                      {option}
+                    </Button>
+                  );
+                })}
+              </div>
+            </article>
+          )}
+
+          {activeStep?.type === "fe" && (
+            <article className="mt-6 rounded-2xl border border-border bg-muted/40 p-4 sm:p-5">
+              <p className="text-xs font-bold uppercase tracking-wider text-primary">
+                Antes de la encuesta oficial
+              </p>
+              <h2 className="mt-2 text-lg font-extrabold text-foreground">
+                {activeStep.label}
+              </h2>
+              <div className="mt-4 grid gap-2">
+                {activeStep.options.map((option) => {
+                  const selected = feStudyAnswers[activeStep.id] === option;
+                  return (
+                    <Button
+                      key={option}
+                      type="button"
+                      variant={selected ? "default" : "outline"}
+                      onClick={() =>
+                        setFeStudyAnswers((prev) => ({
+                          ...prev,
+                          [activeStep.id]: option,
+                        }))
+                      }
+                      className={`h-auto min-h-12 items-start justify-start whitespace-normal rounded-xl border px-3 py-3 text-left text-sm font-bold transition ${
                         selected
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-border bg-background text-foreground hover:border-primary/60"

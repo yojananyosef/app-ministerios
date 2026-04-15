@@ -12,11 +12,19 @@ export async function logAuditEvent(event: AuditEvent): Promise<void> {
   const supabase = getSupabaseAdminClient();
   if (!supabase) return;
 
-  await supabase.from("audit_logs").insert({
-    actor_name: event.actorName,
-    actor_role: event.actorRole,
-    ministry_id: event.ministryId ?? null,
-    action: event.action,
-    details: event.details ?? {},
-  });
+  try {
+    const { error } = await supabase.from("audit_logs").insert({
+      actor_name: event.actorName,
+      actor_role: event.actorRole,
+      ministry_id: event.ministryId ?? null,
+      action: event.action,
+      details: event.details ?? {},
+    });
+
+    if (error) {
+      console.error("audit_logs insert failed:", error.message);
+    }
+  } catch (error) {
+    console.error("audit_logs insert exception:", error);
+  }
 }

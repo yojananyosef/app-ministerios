@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { DEMOGRAPHIC_QUESTIONS, FE_STUDY_QUESTIONS } from "@/lib/survey-data";
 import { logAuditEvent } from "@/lib/server/audit";
 import { getSupabaseAdminClient } from "@/lib/server/supabase";
 import { readSessionFromCookie } from "@/lib/server/session";
@@ -11,6 +12,7 @@ type ExportSubmission = {
   ministry_id: string;
   role: "admin" | "leader" | "member";
   participant: string;
+  demographics: Record<string, string> | null;
   dimension_scores: Record<string, number> | null;
   total_score: number;
   total_max: number;
@@ -37,6 +39,23 @@ type ExportColumn = {
   key: keyof ExportRecord;
   header: string;
   width: number;
+};
+
+type ExportInsightOption = {
+  code: string;
+  text: string;
+  count: number;
+  percent: number;
+};
+
+type ExportInsight = {
+  block: "Estudio FE" | "Demografia";
+  questionId: string;
+  questionLabel: string;
+  baseCount: number;
+  withoutAnswer: number;
+  options: ExportInsightOption[];
+  topOption: ExportInsightOption | null;
 };
 
 function toPlainArrayBuffer(bytes: Uint8Array): ArrayBuffer {
@@ -73,6 +92,84 @@ const LEADER_COLUMNS: ExportColumn[] = [
   { key: "maximo", header: "Máximo", width: 10 },
   { key: "porcentaje", header: "%", width: 10 },
 ];
+
+function splitOption(option: string) {
+  const match = option.match(/^([A-D])\)\s*(.*)$/);
+  if (!match) {
+    return { code: "", text: option };
+  }
+
+  return {
+    code: `${match[1]})`,
+    text: match[2],
+  };
+}
+
+function buildQuestionInsights(rows: ExportSubmission[]): ExportInsight[] {
+  const definitions = [
+    ...FE_STUDY_QUESTIONS.map((question) => ({
+      block: "Estudio FE" as const,
+      id: question.id,
+      label: question.label,
+      options: question.options,
+    })),
+    ...DEMOGRAPHIC_QUESTIONS.map((question) => ({
+      block: "Demografia" as const,
+      id: question.id,
+      label: question.label,
+      options: question.options,
+    })),
+  ];
+
+  return definitions.map((question) => {
+    const counts = question.options.reduce<Record<string, number>>((acc, option) => {
+      acc[option] = 0;
+      return acc;
+    }, {});
+
+    let withoutAnswer = 0;
+
+    rows.forEach((row) => {
+      const answer = row.demographics?.[question.id];
+      if (!answer) {
+        withoutAnswer += 1;
+        return;
+      }
+
+      if (Object.prototype.hasOwnProperty.call(counts, answer)) {
+        counts[answer] += 1;
+        return;
+      }
+
+      withoutAnswer += 1;
+    });
+
+    const total = rows.length;
+    const options = question.options.map((option) => {
+      const parsed = splitOption(option);
+      const count = counts[option] ?? 0;
+      const percent = total ? Math.round((count / total) * 100) : 0;
+      return {
+        code: parsed.code,
+        text: parsed.text,
+        count,
+        percent,
+      };
+    });
+
+    const topOption = [...options].sort((a, b) => b.count - a.count)[0] ?? null;
+
+    return {
+      block: question.block,
+      questionId: question.id,
+      questionLabel: question.label,
+      baseCount: total,
+      withoutAnswer,
+      options,
+      topOption,
+    };
+  });
+}
 
 function normalizeRows(data: ExportSubmission[]): ExportRecord[] {
   return data.map((row) => {
@@ -121,6 +218,7 @@ async function buildStyledXlsx(
   records: ExportRecord[],
   columns: ExportColumn[],
   actorRole: "admin" | "leader",
+  insights: ExportInsight[],
 ): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "App Ministerios";
@@ -244,6 +342,112 @@ async function buildStyledXlsx(
     });
   }
 
+  const insightSheet = workbook.addWorksheet("Panorama FE y Demografia", {
+    properties: { defaultRowHeight: 20 },
+    views: [{ state: "frozen", ySplit: 3 }],
+  });
+
+  insightSheet.columns = [
+    { key: "block", width: 14 },
+    { key: "question", width: 56 },
+    { key: "optionCode", width: 10 },
+    { key: "optionText", width: 56 },
+    { key: "count", width: 12 },
+    { key: "percent", width: 12 },
+    { key: "base", width: 12 },
+    { key: "without", width: 14 },
+    { key: "trend", width: 22 },
+  ];
+
+  insightSheet.mergeCells("A1:I1");
+  insightSheet.getCell("A1").value =
+    "Panorama Completo: Estudio FE + Demografia";
+  insightSheet.getCell("A1").font = { size: 14, bold: true, color: { argb: "FFFFFFFF" } };
+  insightSheet.getCell("A1").fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FF1D4ED8" },
+  };
+  insightSheet.getCell("A1").alignment = { horizontal: "left", vertical: "middle" };
+
+  insightSheet.mergeCells("A2:I2");
+  insightSheet.getCell("A2").value =
+    actorRole === "admin"
+      ? "Incluye distribucion por alternativa para decisiones administrativas integrales"
+      : "Incluye distribucion por alternativa en el alcance permitido por liderazgo";
+  insightSheet.getCell("A2").font = { size: 10, color: { argb: "FF334155" } };
+
+  const insightHeader = insightSheet.addRow([
+    "Bloque",
+    "Pregunta",
+    "Opcion",
+    "Texto opcion",
+    "Respuestas",
+    "%",
+    "Base",
+    "Sin respuesta",
+    "Tendencia",
+  ]);
+
+  insightHeader.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF0F172A" },
+    };
+    cell.alignment = { horizontal: "center", vertical: "middle" };
+    cell.border = {
+      top: { style: "thin", color: { argb: "FF1E293B" } },
+      left: { style: "thin", color: { argb: "FF1E293B" } },
+      bottom: { style: "thin", color: { argb: "FF1E293B" } },
+      right: { style: "thin", color: { argb: "FF1E293B" } },
+    };
+  });
+
+  insights.forEach((insight, insightIndex) => {
+    insight.options.forEach((option, optionIndex) => {
+      const row = insightSheet.addRow([
+        optionIndex === 0 ? insight.block : "",
+        optionIndex === 0 ? insight.questionLabel : "",
+        option.code || "-",
+        option.text,
+        option.count,
+        `${option.percent}%`,
+        optionIndex === 0 ? insight.baseCount : "",
+        optionIndex === 0 ? insight.withoutAnswer : "",
+        optionIndex === 0
+          ? `${insight.topOption?.code || "Opcion"} (${insight.topOption?.percent ?? 0}%)`
+          : "",
+      ]);
+
+      row.eachCell((cell, idx) => {
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: insightIndex % 2 === 0 ? "FFF8FAFC" : "FFFFFFFF" },
+        };
+        cell.border = {
+          top: { style: "thin", color: { argb: "FFE2E8F0" } },
+          left: { style: "thin", color: { argb: "FFE2E8F0" } },
+          bottom: { style: "thin", color: { argb: "FFE2E8F0" } },
+          right: { style: "thin", color: { argb: "FFE2E8F0" } },
+        };
+        cell.font = { size: 10, color: { argb: "FF0F172A" } };
+        cell.alignment = {
+          vertical: "top",
+          horizontal: idx >= 5 && idx <= 8 ? "center" : "left",
+          wrapText: idx === 3 || idx === 4 || idx === 9,
+        };
+      });
+    });
+  });
+
+  insightSheet.autoFilter = {
+    from: { row: 3, column: 1 },
+    to: { row: 3, column: 9 },
+  };
+
   const xlsxBuffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(xlsxBuffer);
 }
@@ -252,6 +456,7 @@ async function buildStyledPdf(
   records: ExportRecord[],
   columns: ExportColumn[],
   actorRole: "admin" | "leader",
+  insights: ExportInsight[],
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([842, 595]);
@@ -447,6 +652,89 @@ async function buildStyledPdf(
     cursorY -= rowHeight;
   });
 
+  if (insights.length > 0) {
+    let insightPage = pdf.addPage([842, 595]);
+    let insightY = insightPage.getHeight() - 46;
+
+    const drawInsightHeader = () => {
+      insightPage.drawRectangle({
+        x: marginX,
+        y: insightPage.getHeight() - 70,
+        width: tableWidth,
+        height: 30,
+        color: rgb(0.11, 0.31, 0.85),
+      });
+      insightPage.drawText("Panorama FE y Demografia", {
+        x: marginX + 10,
+        y: insightPage.getHeight() - 52,
+        size: 13,
+        font: fontBold,
+        color: rgb(1, 1, 1),
+      });
+      insightPage.drawText(
+        "Distribucion por alternativa para apoyo en toma de decisiones",
+        {
+          x: marginX + 10,
+          y: insightPage.getHeight() - 66,
+          size: 8,
+          font,
+          color: rgb(0.9, 0.94, 1),
+        },
+      );
+      insightY = insightPage.getHeight() - 86;
+    };
+
+    const ensureInsightSpace = (requiredHeight: number) => {
+      if (insightY - requiredHeight < marginY + 12) {
+        insightPage = pdf.addPage([842, 595]);
+        drawInsightHeader();
+      }
+    };
+
+    drawInsightHeader();
+
+    insights.forEach((insight) => {
+      ensureInsightSpace(24 + insight.options.length * 16);
+
+      insightPage.drawText(`${insight.block} · ${insight.questionLabel}`, {
+        x: marginX,
+        y: insightY,
+        size: 9,
+        font: fontBold,
+        color: rgb(0.1, 0.14, 0.2),
+      });
+      insightY -= 12;
+
+      insightPage.drawText(
+        `Base: ${insight.baseCount} | Sin respuesta: ${insight.withoutAnswer} | Tendencia: ${insight.topOption?.code || "Opcion"} (${insight.topOption?.percent ?? 0}%)`,
+        {
+          x: marginX,
+          y: insightY,
+          size: 8,
+          font,
+          color: rgb(0.23, 0.29, 0.37),
+        },
+      );
+      insightY -= 11;
+
+      insight.options.forEach((option) => {
+        ensureInsightSpace(16);
+        const line = `${option.code || "-"} ${option.text} (${option.count} | ${option.percent}%)`;
+        const safeLine = line.length > 140 ? `${line.slice(0, 139)}…` : line;
+        insightPage.drawText(safeLine, {
+          x: marginX + 10,
+          y: insightY,
+          size: 8,
+          font,
+          color: rgb(0.18, 0.24, 0.33),
+        });
+        insightY -= 10;
+      });
+
+      insightY -= 6;
+    });
+  }
+
   const totalPages = pdf.getPageCount();
   pdf.getPages().forEach((pageItem, pageIndex) => {
     pageItem.drawText(`Página ${pageIndex + 1} de ${totalPages}`, {
@@ -503,7 +791,7 @@ export async function GET(request: Request) {
   const query = supabase
     .from("survey_submissions")
     .select(
-      "created_at,ministry_name,role,participant,dimension_scores,total_score,total_max,ministry_id",
+      "created_at,ministry_name,role,participant,demographics,dimension_scores,total_score,total_max,ministry_id",
     )
     .order("created_at", { ascending: false });
 
@@ -520,11 +808,13 @@ export async function GET(request: Request) {
     );
   }
 
-  const records = normalizeRows((data ?? []) as ExportSubmission[]);
+  const submissions = (data ?? []) as ExportSubmission[];
+  const records = normalizeRows(submissions);
+  const insights = buildQuestionInsights(submissions);
   const columns = session.role === "admin" ? ADMIN_COLUMNS : LEADER_COLUMNS;
 
   if (format === "pdf") {
-    const pdfBytes = await buildStyledPdf(records, columns, session.role);
+    const pdfBytes = await buildStyledPdf(records, columns, session.role, insights);
     const pdfPayload = toPlainArrayBuffer(pdfBytes);
 
     await logAuditEvent({
@@ -546,7 +836,7 @@ export async function GET(request: Request) {
   }
 
   if (format === "xlsx") {
-    const buffer = await buildStyledXlsx(records, columns, session.role);
+    const buffer = await buildStyledXlsx(records, columns, session.role, insights);
     const xlsxPayload = toPlainArrayBuffer(new Uint8Array(buffer));
 
     await logAuditEvent({
