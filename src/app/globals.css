@@ -137,7 +137,11 @@ body {
     min-width: 0;
   }
 
-  html,
+  html {
+    width: 100%;
+    min-width: 0;
+  }
+
   body {
     width: 100%;
     min-width: 0;

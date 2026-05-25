@@ -38,9 +38,9 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={cn("h-full", "antialiased", displayFont.variable, bodyFont.variable, "font-sans", geist.variable)}
+      className={cn("antialiased", displayFont.variable, bodyFont.variable, "font-sans", geist.variable)}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="flex flex-col">
         <SyncAgent />
         {children}
       </body>

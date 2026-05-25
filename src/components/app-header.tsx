@@ -21,6 +21,9 @@ export function AppHeader() {
 
   const navButtons = (
     <>
+      <Button asChild variant="ghost" size="sm">
+        <Link href="/publico">Formularios</Link>
+      </Button>
       {(session?.role === "leader" || session?.role === "member") && (
         <>
           <Button asChild variant="ghost" size="sm">

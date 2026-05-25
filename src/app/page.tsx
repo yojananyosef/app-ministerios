@@ -64,6 +64,9 @@ export default function Home() {
               <Button asChild className="rounded-full px-6 py-3 text-sm font-extrabold uppercase tracking-wider">
                 <Link href={ctaHref}>{ctaLabel}</Link>
               </Button>
+              <Button asChild variant="outline" className="rounded-full px-6 py-3 text-sm font-extrabold uppercase tracking-wider bg-card hover:bg-muted">
+                <Link href="/publico">Formularios</Link>
+              </Button>
             </div>
           </div>
 

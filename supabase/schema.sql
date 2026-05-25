@@ -51,3 +51,24 @@ create table if not exists audit_logs (
   details jsonb,
   created_at timestamptz not null default now()
 );
+
+create table if not exists public_submissions (
+  id uuid primary key default gen_random_uuid(),
+  form_type text not null,
+  data jsonb not null,
+  files jsonb,
+  created_at timestamptz not null default now()
+);
+
+alter table public_submissions enable row level security;
+
+create policy if not exists public_submissions_insert_policy
+on public_submissions
+for insert
+with check (true);
+
+create policy if not exists public_submissions_select_policy
+on public_submissions
+for select
+using (true);
+
