@@ -32,14 +32,18 @@ create table if not exists survey_submissions (
 
 alter table survey_submissions enable row level security;
 
-create policy if not exists survey_submissions_select_policy
+drop policy if exists survey_submissions_select_policy on survey_submissions;
+create policy survey_submissions_select_policy
 on survey_submissions
 for select
+to anon, authenticated
 using (true);
 
-create policy if not exists survey_submissions_insert_policy
+drop policy if exists survey_submissions_insert_policy on survey_submissions;
+create policy survey_submissions_insert_policy
 on survey_submissions
 for insert
+to anon, authenticated
 with check (true);
 
 create table if not exists audit_logs (
@@ -62,13 +66,17 @@ create table if not exists public_submissions (
 
 alter table public_submissions enable row level security;
 
-create policy if not exists public_submissions_insert_policy
+drop policy if exists public_submissions_insert_policy on public_submissions;
+create policy public_submissions_insert_policy
 on public_submissions
 for insert
+to anon, authenticated
 with check (true);
 
-create policy if not exists public_submissions_select_policy
+drop policy if exists public_submissions_select_policy on public_submissions;
+create policy public_submissions_select_policy
 on public_submissions
 for select
+to anon, authenticated
 using (true);
 
