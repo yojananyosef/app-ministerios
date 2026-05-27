@@ -50,6 +50,7 @@ export async function middleware(request: NextRequest) {
     "/api/admin/export",
     "/api/dashboard/summary",
     "/api/admin/ministries-access",
+    "/api/admin/ministries",
     "/api/admin/public-submissions",
     "/api/results/me",
   ];
@@ -86,7 +87,7 @@ export async function middleware(request: NextRequest) {
     return deny(request, 403, "Sin permisos de dashboard.");
   }
 
-  if (path.startsWith("/api/admin/ministries-access") && session.role !== "admin") {
+  if (path.startsWith("/api/admin/ministries") && session.role !== "admin") {
     return deny(request, 403, "Sin permisos para gestionar ministerios.");
   }
 
@@ -107,6 +108,7 @@ export const config = {
     "/api/admin/export",
     "/api/dashboard/summary",
     "/api/admin/ministries-access",
+    "/api/admin/ministries",
     "/api/admin/public-submissions",
     "/api/results/me",
   ],

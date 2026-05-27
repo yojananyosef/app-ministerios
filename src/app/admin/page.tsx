@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useState, Fragment } from "react";
 import { useRouter } from "next/navigation";
-import { FileSpreadsheet, FileText, Trash2, Download, Eye, ChevronDown, ChevronUp, Calendar, Users, Briefcase, ExternalLink, Store } from "lucide-react";
+import { FileSpreadsheet, FileText, Trash2, Download, Eye, ChevronDown, ChevronUp, Calendar, Users, Briefcase, ExternalLink, Store, UserPlus } from "lucide-react";
 import { AppHeader } from "@/components/app-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import {
   DimensionBars,
@@ -169,6 +171,13 @@ export default function AdminPage() {
   const [publicSubmissions, setPublicSubmissions] = useState<any[]>([]);
   const [isLoadingPublic, setIsLoadingPublic] = useState(false);
   const [expandedSubRowId, setExpandedSubRowId] = useState<string | null>(null);
+
+  // New ministry user creation states
+  const [newMinistryName, setNewMinistryName] = useState("");
+  const [newMinistryUsername, setNewMinistryUsername] = useState("");
+  const [newMinistryPassword, setNewMinistryPassword] = useState("");
+  const [newMinistryLeaderPin, setNewMinistryLeaderPin] = useState("");
+  const [isCreatingMinistry, setIsCreatingMinistry] = useState(false);
 
   useEffect(() => {
     if (isLoading) return;
@@ -541,6 +550,50 @@ export default function AdminPage() {
       setLoadError(error instanceof Error ? error.message : "Error al actualizar permisos.");
     } finally {
       setIsUpdatingAccess(null);
+    }
+  };
+
+  const handleCreateMinistry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMinistryName.trim() || !newMinistryUsername.trim() || !newMinistryPassword.trim() || !newMinistryLeaderPin.trim()) {
+      toast.error("Por favor completa todos los campos del nuevo ministerio.");
+      return;
+    }
+
+    setIsCreatingMinistry(true);
+    try {
+      const response = await fetch("/api/admin/ministries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newMinistryName,
+          username: newMinistryUsername,
+          sharedPassword: newMinistryPassword,
+          leaderPin: newMinistryLeaderPin,
+        }),
+      });
+
+      const body = await response.json();
+      if (!response.ok || !body.ok) {
+        throw new Error(body.message || "Error al crear el ministerio.");
+      }
+
+      toast.success("¡Ministerio creado exitosamente!");
+      
+      // Append the new ministry to ministriesAccess state and sort it by name
+      setMinistriesAccess((prev) => 
+        [...prev, body.ministry].sort((a, b) => a.name.localeCompare(b.name))
+      );
+      
+      // Reset form fields
+      setNewMinistryName("");
+      setNewMinistryUsername("");
+      setNewMinistryPassword("");
+      setNewMinistryLeaderPin("");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al registrar el ministerio.");
+    } finally {
+      setIsCreatingMinistry(false);
     }
   };
 
@@ -951,10 +1004,85 @@ export default function AdminPage() {
                             </Button>
                           </TableCell>
                         </TableRow>
-                      ))}
+                       ))}
                     </TableBody>
                   </Table>
                 </div>
+              </section>
+
+              {/* Registrar Nuevo Ministerio */}
+              <section className="mt-8 rounded-2xl border border-border p-4 sm:p-5 bg-card/65 shadow-md shadow-primary/5">
+                <div className="flex items-center gap-2 mb-3">
+                  <UserPlus className="h-5 w-5 text-primary" />
+                  <h2 className="text-lg font-extrabold text-foreground">
+                    Registrar Nuevo Usuario de Ministerio
+                  </h2>
+                </div>
+                <p className="text-xs text-muted-foreground mb-4">
+                  Crea una cuenta para un nuevo ministerio de apoyo. Al crearse, los miembros y líderes del ministerio podrán acceder a la plataforma para responder diagnósticos y postular proyectos.
+                </p>
+
+                <form onSubmit={handleCreateMinistry} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="newMinName" className="text-xs font-bold">
+                      Nombre del Ministerio
+                    </Label>
+                    <Input
+                      id="newMinName"
+                      placeholder="Ej: Ministerio Infantil"
+                      value={newMinistryName}
+                      onChange={(e) => setNewMinistryName(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="newMinUser" className="text-xs font-bold">
+                      Usuario de Acceso (Minúsculas)
+                    </Label>
+                    <Input
+                      id="newMinUser"
+                      placeholder="Ej: infantilfe"
+                      value={newMinistryUsername}
+                      onChange={(e) => setNewMinistryUsername(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="newMinPass" className="text-xs font-bold">
+                      Contraseña Principal
+                    </Label>
+                    <Input
+                      id="newMinPass"
+                      type="text"
+                      placeholder="Ej: infantil2026"
+                      value={newMinistryPassword}
+                      onChange={(e) => setNewMinistryPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="newMinPin" className="text-xs font-bold">
+                      PIN del Líder
+                    </Label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="newMinPin"
+                        type="text"
+                        placeholder="Ej: 4321"
+                        value={newMinistryLeaderPin}
+                        onChange={(e) => setNewMinistryLeaderPin(e.target.value)}
+                        required
+                        className="flex-1"
+                      />
+                      <Button type="submit" disabled={isCreatingMinistry} className="font-bold shrink-0">
+                        {isCreatingMinistry ? "Creando..." : "Crear"}
+                      </Button>
+                    </div>
+                  </div>
+                </form>
               </section>
             </TabsContent>
 

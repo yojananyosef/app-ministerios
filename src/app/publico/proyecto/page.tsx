@@ -117,6 +117,16 @@ export default function ProjectApplicationPage() {
       return;
     }
 
+    // Client-side safety size check for Vercel's 4.5MB payload limit (Base64 encoding increases file size by ~33%)
+    const totalFilesSize = (calendarFile.size || 0) + (costFile.size || 0);
+    const safePayloadLimit = 3.2 * 1024 * 1024; // 3.2 MB raw file content
+    if (totalFilesSize > safePayloadLimit) {
+      toast.error("El tamaño combinado de los archivos es demasiado grande.", {
+        description: `Tus archivos suman ${(totalFilesSize / (1024 * 1024)).toFixed(2)} MB. El límite máximo combinado es 3.2 MB en total para poder procesarlos de forma segura. Por favor, redúcelos o comprímelos.`,
+      });
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -140,7 +150,16 @@ export default function ProjectApplicationPage() {
         }),
       });
 
-      const result = await response.json();
+      let result;
+      const contentType = response.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        result = await response.json();
+      } else {
+        if (response.status === 413) {
+          throw new Error("El servidor rechazó los archivos por superar el límite de tamaño de red de Vercel (4.5 MB). Por favor, reduce el peso de tus archivos.");
+        }
+        throw new Error(`Error en el servidor (${response.status}). Inténtalo de nuevo más tarde.`);
+      }
 
       if (!response.ok || !result.ok) {
         throw new Error(result.message || "Error al enviar la postulación.");
