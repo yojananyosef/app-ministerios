@@ -29,8 +29,8 @@ export default function PublicPage() {
     },
     {
       href: "/publico/proyecto",
-      title: "Postulación de Proyectos",
-      description: "Fondo y Acompañamiento",
+      title: "Postulación de Proyectos Misioneros",
+      description: "Convocatoria Abierta",
       details: "Presenta el plan detallado de tu proyecto. Sube el calendario de etapas, el desglose de ficha de costos.",
       icon: Lightbulb,
       badge: "Convocatoria Abierta",
