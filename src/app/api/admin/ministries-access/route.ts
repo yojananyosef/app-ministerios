@@ -32,7 +32,7 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from("ministries")
-    .select("id,name,username,leader_detailed_enabled")
+    .select("id,name,username,shared_password,leader_pin,leader_detailed_enabled")
     .order("name", { ascending: true });
 
   if (error) {
@@ -45,6 +45,8 @@ export async function GET() {
       id: item.id,
       name: item.name,
       username: item.username,
+      sharedPassword: item.shared_password,
+      leaderPin: item.leader_pin,
       leaderDetailedEnabled: item.leader_detailed_enabled,
     })),
     source: "supabase",

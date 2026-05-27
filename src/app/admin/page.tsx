@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, Fragment } from "react";
 import { useRouter } from "next/navigation";
-import { FileSpreadsheet, FileText, Trash2, Download, Eye, ChevronDown, ChevronUp, Calendar, Users, Briefcase, ExternalLink, Store, UserPlus } from "lucide-react";
+import { FileSpreadsheet, FileText, Trash2, Download, Eye, ChevronDown, ChevronUp, Calendar, Users, Briefcase, ExternalLink, Store, UserPlus, Edit, Check, X } from "lucide-react";
 import { AppHeader } from "@/components/app-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
@@ -149,6 +149,8 @@ type MinistryAccess = {
   id: string;
   name: string;
   username: string;
+  sharedPassword?: string;
+  leaderPin?: string;
   leaderDetailedEnabled: boolean;
 };
 
@@ -178,6 +180,14 @@ export default function AdminPage() {
   const [newMinistryPassword, setNewMinistryPassword] = useState("");
   const [newMinistryLeaderPin, setNewMinistryLeaderPin] = useState("");
   const [isCreatingMinistry, setIsCreatingMinistry] = useState(false);
+
+  // Inline editing states for ministry users
+  const [editingMinistryId, setEditingMinistryId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editUsername, setEditUsername] = useState("");
+  const [editPassword, setEditPassword] = useState("");
+  const [editPin, setEditPin] = useState("");
+  const [isUpdatingMinistry, setIsUpdatingMinistry] = useState(false);
 
   useEffect(() => {
     if (isLoading) return;
@@ -262,8 +272,15 @@ export default function AdminPage() {
   const downloadBase64File = (base64Content: string, fileName: string) => {
     const link = document.createElement("a");
     link.href = base64Content;
-    link.download = fileName;
+    if (base64Content.startsWith("http://") || base64Content.startsWith("https://")) {
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+    } else {
+      link.download = fileName;
+    }
+    document.body.appendChild(link);
     link.click();
+    document.body.removeChild(link);
   };
 
   const exportPublicSubmissionsToCsv = (formType: string, filename: string) => {
@@ -595,6 +612,80 @@ export default function AdminPage() {
     } finally {
       setIsCreatingMinistry(false);
     }
+  };
+
+  const handleUpdateMinistry = async (id: string) => {
+    if (!editName.trim() || !editUsername.trim() || !editPassword.trim() || !editPin.trim()) {
+      toast.error("Por favor completa todos los campos del ministerio.");
+      return;
+    }
+
+    setIsUpdatingMinistry(true);
+    try {
+      const response = await fetch("/api/admin/ministries", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id,
+          name: editName,
+          username: editUsername,
+          sharedPassword: editPassword,
+          leaderPin: editPin,
+        }),
+      });
+
+      const body = await response.json();
+      if (!response.ok || !body.ok) {
+        throw new Error(body.message || "Error al modificar el ministerio.");
+      }
+
+      toast.success("¡Ministerio modificado exitosamente!");
+      
+      // Update state
+      setMinistriesAccess((prev) =>
+        prev
+          .map((item) => (item.id === id ? body.ministry : item))
+          .sort((a, b) => a.name.localeCompare(b.name))
+      );
+      
+      setEditingMinistryId(null);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al modificar el ministerio.");
+    } finally {
+      setIsUpdatingMinistry(false);
+    }
+  };
+
+  const handleDeleteMinistry = async (id: string, name: string) => {
+    if (!confirm(`¿Estás seguro de que deseas eliminar por completo el ministerio "${name}"?\n\nEsta acción no se puede deshacer y borrará permanentemente sus encuestas y postulaciones asociadas.`)) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/admin/ministries?id=${id}`, {
+        method: "DELETE",
+      });
+
+      const body = await response.json();
+      if (!response.ok || !body.ok) {
+        throw new Error(body.message || "Error al eliminar el ministerio.");
+      }
+
+      toast.success("¡Ministerio eliminado exitosamente!");
+      
+      // Remove from state
+      setMinistriesAccess((prev) => prev.filter((item) => item.id !== id));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al eliminar el ministerio.");
+    }
+  };
+
+  const startEditing = (item: any) => {
+    setEditingMinistryId(item.id);
+    setEditName(item.name);
+    setEditUsername(item.username);
+    setEditPassword(item.sharedPassword || "");
+    setEditPin(item.leaderPin || "");
   };
 
   const triggerDownload = (blob: Blob, filename: string) => {
@@ -965,46 +1056,138 @@ export default function AdminPage() {
                       <TableRow className="text-muted-foreground">
                         <TableHead>Ministerio</TableHead>
                         <TableHead>Usuario</TableHead>
-                        <TableHead>Detalle lider</TableHead>
-                        <TableHead>Accion</TableHead>
+                        <TableHead>Contraseña Principal</TableHead>
+                        <TableHead>PIN del Líder</TableHead>
+                        <TableHead>Detalle Líder</TableHead>
+                        <TableHead className="w-[320px]">Acciones</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {ministriesAccess.map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell className="font-semibold">{item.name}</TableCell>
-                          <TableCell className="text-muted-foreground">{item.username}</TableCell>
-                          <TableCell>
-                            <Badge
-                              className={
-                                item.leaderDetailedEnabled
-                                  ? "rounded-full bg-emerald-100 text-emerald-800 hover:bg-emerald-100"
-                                  : "rounded-full bg-secondary text-secondary-foreground hover:bg-secondary"
-                              }
-                            >
-                              {item.leaderDetailedEnabled ? "Habilitado" : "General"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={isUpdatingAccess === item.id}
-                              onClick={() =>
-                                toggleLeaderDetail(item.id, item.leaderDetailedEnabled)
-                              }
-                              className="rounded-full"
-                            >
-                              {isUpdatingAccess === item.id
-                                ? "Guardando..."
-                                : item.leaderDetailedEnabled
-                                  ? "Pasar a General"
-                                  : "Habilitar Detalle"}
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                       ))}
+                      {ministriesAccess.map((item) => {
+                        const isEditing = editingMinistryId === item.id;
+                        return (
+                          <TableRow key={item.id} className={isEditing ? "bg-primary/5" : ""}>
+                            <TableCell className="font-semibold">
+                              {isEditing ? (
+                                <Input
+                                  value={editName}
+                                  onChange={(e) => setEditName(e.target.value)}
+                                  className="h-8 py-1 max-w-[200px]"
+                                />
+                              ) : (
+                                item.name
+                              )}
+                            </TableCell>
+                            <TableCell className="text-muted-foreground">
+                              {isEditing ? (
+                                <Input
+                                  value={editUsername}
+                                  onChange={(e) => setEditUsername(e.target.value)}
+                                  className="h-8 py-1 max-w-[150px]"
+                                />
+                              ) : (
+                                item.username
+                              )}
+                            </TableCell>
+                            <TableCell className="font-mono text-xs">
+                              {isEditing ? (
+                                <Input
+                                  value={editPassword}
+                                  onChange={(e) => setEditPassword(e.target.value)}
+                                  className="h-8 py-1 max-w-[150px] font-mono text-xs"
+                                />
+                              ) : (
+                                item.sharedPassword || "admin2026"
+                              )}
+                            </TableCell>
+                            <TableCell className="font-mono text-xs">
+                              {isEditing ? (
+                                <Input
+                                  value={editPin}
+                                  onChange={(e) => setEditPin(e.target.value)}
+                                  className="h-8 py-1 max-w-[100px] font-mono text-xs"
+                                />
+                              ) : (
+                                item.leaderPin || "4321"
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                className={
+                                  item.leaderDetailedEnabled
+                                    ? "rounded-full bg-emerald-100 text-emerald-800 hover:bg-emerald-100"
+                                    : "rounded-full bg-secondary text-secondary-foreground hover:bg-secondary"
+                                }
+                              >
+                                {item.leaderDetailedEnabled ? "Habilitado" : "General"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              {isEditing ? (
+                                <div className="flex gap-2 items-center">
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    className="h-8 gap-1 rounded-full font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
+                                    onClick={() => handleUpdateMinistry(item.id)}
+                                    disabled={isUpdatingMinistry}
+                                  >
+                                    <Check className="h-3.5 w-3.5" /> Guardar
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-8 gap-1 rounded-full font-bold"
+                                    onClick={() => setEditingMinistryId(null)}
+                                  >
+                                    <X className="h-3.5 w-3.5" /> Cancelar
+                                  </Button>
+                                </div>
+                              ) : (
+                                <div className="flex gap-1.5 items-center">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={isUpdatingAccess === item.id}
+                                    onClick={() =>
+                                      toggleLeaderDetail(item.id, item.leaderDetailedEnabled)
+                                    }
+                                    className="rounded-full text-xs font-semibold px-2.5 h-8"
+                                  >
+                                    {isUpdatingAccess === item.id
+                                      ? "Guardando..."
+                                      : item.leaderDetailedEnabled
+                                        ? "Pasar a General"
+                                        : "Habilitar Detalle"}
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="ghost"
+                                    className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted rounded-full"
+                                    onClick={() => startEditing(item)}
+                                    title="Modificar ministerio"
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="ghost"
+                                    className="h-8 w-8 text-destructive hover:bg-destructive/10 rounded-full"
+                                    onClick={() => handleDeleteMinistry(item.id, item.name)}
+                                    title="Eliminar ministerio"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                     </TableBody>
                   </Table>
                 </div>

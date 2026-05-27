@@ -26,70 +26,36 @@ export default function ProjectApplicationPage() {
   const [projectDescription, setProjectDescription] = useState("");
   const [projectObjectives, setProjectObjectives] = useState("");
   const [missionContribution, setMissionContribution] = useState("");
-  const [calendarFile, setCalendarFile] = useState<FileAttachment | null>(null);
-  const [costFile, setCostFile] = useState<FileAttachment | null>(null);
+  const [calendarFile, setCalendarFile] = useState<File | null>(null);
+  const [costFile, setCostFile] = useState<File | null>(null);
   const [agreement, setAgreement] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          resolve(reader.result);
-        } else {
-          reject(new Error("No se pudo leer el archivo."));
-        }
-      };
-      reader.onerror = (err) => reject(err);
-    });
-  };
 
   const handleCalendarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      toast.warning("El archivo supera el límite recomendado de 5 MB.");
+    // Direct cloud storage allows safe handling of up to 10 MB per file
+    if (file.size > 10 * 1024 * 1024) {
+      toast.warning("El archivo supera el límite de 10 MB.");
       return;
     }
 
-    try {
-      const base64 = await fileToBase64(file);
-      setCalendarFile({
-        name: `calendario_${file.name}`,
-        size: file.size,
-        type: file.type,
-        content: base64,
-      });
-      toast.success("Calendario de proyecto cargado correctamente.");
-    } catch (err) {
-      toast.error("Error al procesar el calendario.");
-    }
+    setCalendarFile(file);
+    toast.success("Calendario de proyecto cargado localmente.");
   };
 
   const handleCostUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      toast.warning("El archivo supera el límite recomendado de 5 MB.");
+    if (file.size > 10 * 1024 * 1024) {
+      toast.warning("El archivo supera el límite de 10 MB.");
       return;
     }
 
-    try {
-      const base64 = await fileToBase64(file);
-      setCostFile({
-        name: `costos_${file.name}`,
-        size: file.size,
-        type: file.type,
-        content: base64,
-      });
-      toast.success("Ficha de costos cargada correctamente.");
-    } catch (err) {
-      toast.error("Error al procesar la ficha de costos.");
-    }
+    setCostFile(file);
+    toast.success("Ficha de costos cargada localmente.");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -117,19 +83,54 @@ export default function ProjectApplicationPage() {
       return;
     }
 
-    // Client-side safety size check for Vercel's 4.5MB payload limit (Base64 encoding increases file size by ~33%)
-    const totalFilesSize = (calendarFile.size || 0) + (costFile.size || 0);
-    const safePayloadLimit = 3.2 * 1024 * 1024; // 3.2 MB raw file content
-    if (totalFilesSize > safePayloadLimit) {
-      toast.error("El tamaño combinado de los archivos es demasiado grande.", {
-        description: `Tus archivos suman ${(totalFilesSize / (1024 * 1024)).toFixed(2)} MB. El límite máximo combinado es 3.2 MB en total para poder procesarlos de forma segura. Por favor, redúcelos o comprímelos.`,
-      });
-      return;
-    }
-
     setIsSubmitting(true);
 
     try {
+      // 1. Prepare and Upload Calendar File directly to Storage
+      toast.loading("Subiendo calendario de etapas a la nube...", { id: "upload-status" });
+      const calUrlRes = await fetch("/api/public/upload-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: calendarFile.name, type: calendarFile.type, formType: "project_postulation" })
+      });
+      const calUrlData = await calUrlRes.json();
+      if (!calUrlRes.ok || !calUrlData.ok) {
+        throw new Error(calUrlData.message || "Error al preparar subida de calendario.");
+      }
+
+      const calPutRes = await fetch(calUrlData.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": calendarFile.type },
+        body: calendarFile
+      });
+      if (!calPutRes.ok) {
+        throw new Error("No se pudo transferir el calendario al servidor de almacenamiento.");
+      }
+
+      // 2. Prepare and Upload Cost File directly to Storage
+      toast.loading("Subiendo ficha de costos a la nube...", { id: "upload-status" });
+      const costUrlRes = await fetch("/api/public/upload-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: costFile.name, type: costFile.type, formType: "project_postulation" })
+      });
+      const costUrlData = await costUrlRes.json();
+      if (!costUrlRes.ok || !costUrlData.ok) {
+        throw new Error(costUrlData.message || "Error al preparar subida de costos.");
+      }
+
+      const costPutRes = await fetch(costUrlData.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": costFile.type },
+        body: costFile
+      });
+      if (!costPutRes.ok) {
+        throw new Error("No se pudo transferir la ficha de costos al servidor de almacenamiento.");
+      }
+
+      toast.loading("Registrando propuesta de proyecto...", { id: "upload-status" });
+
+      // 3. Register postulation submission with public cloud file URLs
       const response = await fetch("/api/public/submit", {
         method: "POST",
         headers: {
@@ -146,19 +147,31 @@ export default function ProjectApplicationPage() {
             mission_contribution: missionContribution,
             agreement,
           },
-          files: [calendarFile, costFile],
+          files: [
+            {
+              name: `calendario_${calendarFile.name}`,
+              size: calendarFile.size,
+              type: calendarFile.type,
+              content: calUrlData.publicUrl
+            },
+            {
+              name: `costos_${costFile.name}`,
+              size: costFile.size,
+              type: costFile.type,
+              content: costUrlData.publicUrl
+            }
+          ],
         }),
       });
+
+      toast.dismiss("upload-status");
 
       let result;
       const contentType = response.headers.get("content-type") || "";
       if (contentType.includes("application/json")) {
         result = await response.json();
       } else {
-        if (response.status === 413) {
-          throw new Error("El servidor rechazó los archivos por superar el límite de tamaño de red de Vercel (4.5 MB). Por favor, reduce el peso de tus archivos.");
-        }
-        throw new Error(`Error en el servidor (${response.status}). Inténtalo de nuevo más tarde.`);
+        throw new Error(`Error en el servidor al registrar el formulario (${response.status}).`);
       }
 
       if (!response.ok || !result.ok) {
@@ -173,6 +186,7 @@ export default function ProjectApplicationPage() {
         router.push("/publico");
       }, 1500);
     } catch (err) {
+      toast.dismiss("upload-status");
       const msg = err instanceof Error ? err.message : "Error al procesar la postulación.";
       toast.error(msg);
     } finally {

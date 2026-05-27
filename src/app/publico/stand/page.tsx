@@ -26,23 +26,8 @@ export default function StandInscriptionPage() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [workshopAttendance, setWorkshopAttendance] = useState("");
-  const [files, setFiles] = useState<FileAttachment[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          resolve(reader.result);
-        } else {
-          reject(new Error("No se pudo leer el archivo."));
-        }
-      };
-      reader.onerror = (err) => reject(err);
-    });
-  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = e.target.files;
@@ -56,33 +41,22 @@ export default function StandInscriptionPage() {
       return;
     }
 
-    const processedFiles: FileAttachment[] = [...files];
+    const processedFiles: File[] = [...files];
 
     for (let i = 0; i < selectedFiles.length; i++) {
       const file = selectedFiles[i];
 
-      // Max size limit check: let's enforce a safe 4MB to avoid memory/network issues
-      // though Google Forms supported 100MB, base64 data inside postgres is optimized for smaller files.
-      // We will show a helpful warning, limiting to 5MB.
-      if (file.size > 5 * 1024 * 1024) {
-        toast.warning(`El archivo "${file.name}" supera el límite recomendado de 5 MB.`);
+      // With direct Cloud Storage, we can safely allow up to 10 MB per file
+      if (file.size > 10 * 1024 * 1024) {
+        toast.warning(`El archivo "${file.name}" supera el límite de 10 MB.`);
         continue;
       }
 
-      try {
-        const base64 = await fileToBase64(file);
-        processedFiles.push({
-          name: file.name,
-          size: file.size,
-          type: file.type,
-          content: base64,
-        });
-      } catch (err) {
-        toast.error(`Error al procesar el archivo "${file.name}".`);
-      }
+      processedFiles.push(file);
     }
 
     setFiles(processedFiles);
+    toast.success("Comprobante(s) cargado(s) localmente.");
   };
 
   const removeFile = (index: number) => {
@@ -102,19 +76,45 @@ export default function StandInscriptionPage() {
       return;
     }
 
-    // Client-side safety size check for Vercel's 4.5MB payload limit (Base64 encoding increases file size by ~33%)
-    const totalFilesSize = files.reduce((sum, f) => sum + f.size, 0);
-    const safePayloadLimit = 3.2 * 1024 * 1024; // 3.2 MB raw file content
-    if (totalFilesSize > safePayloadLimit) {
-      toast.error("El tamaño combinado de los archivos es demasiado grande.", {
-        description: `Tus archivos suman ${(totalFilesSize / (1024 * 1024)).toFixed(2)} MB. El límite máximo combinado es 3.2 MB en total para poder procesarlos de forma segura. Por favor, redúcelos o comprímelos.`,
-      });
-      return;
-    }
-
     setIsSubmitting(true);
 
     try {
+      const uploadedFiles = [];
+
+      // Upload each file directly to Supabase Storage using pre-signed URLs
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        toast.loading(`Subiendo comprobante ${i + 1} de ${files.length}...`, { id: "upload-status" });
+
+        const urlRes = await fetch("/api/public/upload-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: file.name, type: file.type, formType: "stand_inscription" })
+        });
+        const urlData = await urlRes.json();
+        if (!urlRes.ok || !urlData.ok) {
+          throw new Error(urlData.message || `Error al preparar subida de ${file.name}`);
+        }
+
+        const putRes = await fetch(urlData.uploadUrl, {
+          method: "PUT",
+          headers: { "Content-Type": file.type },
+          body: file
+        });
+        if (!putRes.ok) {
+          throw new Error(`No se pudo transferir el archivo ${file.name} al servidor.`);
+        }
+
+        uploadedFiles.push({
+          name: file.name,
+          size: file.size,
+          type: file.type,
+          content: urlData.publicUrl
+        });
+      }
+
+      toast.loading("Registrando inscripción del stand...", { id: "upload-status" });
+
       const response = await fetch("/api/public/submit", {
         method: "POST",
         headers: {
@@ -130,19 +130,18 @@ export default function StandInscriptionPage() {
             email,
             workshop_attendance: workshopAttendance,
           },
-          files,
+          files: uploadedFiles,
         }),
       });
+
+      toast.dismiss("upload-status");
 
       let result;
       const contentType = response.headers.get("content-type") || "";
       if (contentType.includes("application/json")) {
         result = await response.json();
       } else {
-        if (response.status === 413) {
-          throw new Error("El servidor rechazó los archivos por superar el límite de tamaño de red de Vercel (4.5 MB). Por favor, reduce el peso de tus archivos.");
-        }
-        throw new Error(`Error en el servidor (${response.status}). Inténtalo de nuevo más tarde.`);
+        throw new Error(`Error en el servidor al registrar el stand (${response.status}).`);
       }
 
       if (!response.ok || !result.ok) {
@@ -158,6 +157,7 @@ export default function StandInscriptionPage() {
         router.push("/publico");
       }, 1500);
     } catch (err) {
+      toast.dismiss("upload-status");
       const msg = err instanceof Error ? err.message : "Error inesperado al procesar inscripción.";
       toast.error(msg);
     } finally {
