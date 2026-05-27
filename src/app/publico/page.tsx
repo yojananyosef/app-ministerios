@@ -31,7 +31,7 @@ export default function PublicPage() {
       href: "/publico/proyecto",
       title: "Postulación de Proyectos",
       description: "Fondo y Acompañamiento",
-      details: "Presenta el plan detallado de tu proyecto. Sube el calendario de etapas, el desglose de ficha de costos y únete a las actividades nacionales.",
+      details: "Presenta el plan detallado de tu proyecto. Sube el calendario de etapas, el desglose de ficha de costos.",
       icon: Lightbulb,
       badge: "Convocatoria Abierta",
       badgeColor: "bg-emerald-100 text-emerald-900 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300",
