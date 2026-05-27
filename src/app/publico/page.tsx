@@ -15,6 +15,7 @@ export default function PublicPage() {
       badge: "Evento 2025/2026",
       badgeColor: "bg-amber-100 text-amber-900 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300",
       cta: "Comenzar Inscripción",
+      visible: false, // Oculto temporalmente hasta que se acerque la fecha del evento
     },
     {
       href: "/publico/registro",
@@ -38,6 +39,8 @@ export default function PublicPage() {
     },
   ];
 
+  const visibleForms = forms.filter((form) => form.visible !== false);
+
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6 lg:py-16">
       <div className="text-center space-y-4 max-w-2xl mx-auto mb-12">
@@ -54,7 +57,7 @@ export default function PublicPage() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">
-        {forms.map((form, idx) => {
+        {visibleForms.map((form, idx) => {
           const Icon = form.icon;
           return (
             <Card

@@ -16,6 +16,7 @@ export function PublicHeader() {
       href: "/publico/stand",
       label: "Inscripción Stand",
       icon: Store,
+      visible: false, // Oculto temporalmente hasta que se acerque la fecha del evento
     },
     {
       href: "/publico/registro",
@@ -28,6 +29,8 @@ export function PublicHeader() {
       icon: Lightbulb,
     },
   ];
+
+  const visibleLinks = links.filter((link) => link.visible !== false);
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/90 backdrop-blur">
@@ -57,7 +60,7 @@ export function PublicHeader() {
 
         {/* Desktop navigation */}
         <nav className="hidden md:flex md:items-center md:gap-1.5">
-          {links.map((link) => {
+          {visibleLinks.map((link) => {
             const Icon = link.icon;
             const isActive = pathname === link.href;
             return (
@@ -91,7 +94,7 @@ export function PublicHeader() {
       {menuOpen && (
         <div className="border-b border-border bg-background px-4 py-3 md:hidden animate-in slide-in-from-top duration-200">
           <div className="flex flex-col gap-2">
-            {links.map((link) => {
+            {visibleLinks.map((link) => {
               const Icon = link.icon;
               const isActive = pathname === link.href;
               return (
