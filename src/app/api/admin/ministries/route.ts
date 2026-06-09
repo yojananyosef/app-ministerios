@@ -90,7 +90,7 @@ export async function POST(request: Request) {
         leader_pin: leaderPin.trim(),
         leader_detailed_enabled: false,
       })
-      .select("id, name, username, leader_detailed_enabled")
+      .select("id, name, username, shared_password, leader_pin, leader_detailed_enabled")
       .single();
 
     if (error) {
@@ -115,6 +115,8 @@ export async function POST(request: Request) {
         id: data.id,
         name: data.name,
         username: data.username,
+        sharedPassword: data.shared_password,
+        leaderPin: data.leader_pin,
         leaderDetailedEnabled: data.leader_detailed_enabled,
       },
     });
@@ -186,7 +188,7 @@ export async function PUT(request: Request) {
         leader_pin: leaderPin.trim(),
       })
       .eq("id", id)
-      .select("id, name, username, leader_detailed_enabled")
+      .select("id, name, username, shared_password, leader_pin, leader_detailed_enabled")
       .single();
 
     if (error) {
@@ -211,6 +213,8 @@ export async function PUT(request: Request) {
         id: data.id,
         name: data.name,
         username: data.username,
+        sharedPassword: data.shared_password,
+        leaderPin: data.leader_pin,
         leaderDetailedEnabled: data.leader_detailed_enabled,
       },
     });
