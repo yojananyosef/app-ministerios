@@ -730,10 +730,12 @@ export default function AdminPage() {
           </p>
 
           <Tabs defaultValue="survey" className="mt-6 w-full">
-            <TabsList className="mb-6 rounded-full font-bold uppercase tracking-wider text-xs p-1 bg-muted">
-              <TabsTrigger value="survey" className="rounded-full">Diagnóstico (Encuestas)</TabsTrigger>
-              <TabsTrigger value="public" className="rounded-full">Formularios ({publicSubmissions.length})</TabsTrigger>
-            </TabsList>
+            <div className="w-full overflow-x-auto scrollbar-none pb-1">
+              <TabsList className="mb-6 rounded-full font-bold uppercase tracking-wider text-xs p-1 bg-muted inline-flex min-w-max">
+                <TabsTrigger value="survey" className="rounded-full">Diagnóstico (Encuestas)</TabsTrigger>
+                <TabsTrigger value="public" className="rounded-full">Formularios ({publicSubmissions.length})</TabsTrigger>
+              </TabsList>
+            </div>
 
             <TabsContent value="survey" className="space-y-6">
               <div className="mt-5">
@@ -1272,20 +1274,22 @@ export default function AdminPage() {
             <TabsContent value="public" className="space-y-8 mt-4">
               <Tabs defaultValue="stand_inscription" className="w-full">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4 pb-2 border-b border-border">
-                  <TabsList className="rounded-full font-bold text-xs uppercase tracking-wider bg-muted p-1">
-                    <TabsTrigger value="stand_inscription" className="rounded-full flex gap-1.5 items-center">
-                      <Store className="size-3.5" />
-                      Stands ({publicSubmissions.filter(item => item.form_type === "stand_inscription").length})
-                    </TabsTrigger>
-                    <TabsTrigger value="new_ministry" className="rounded-full flex gap-1.5 items-center">
-                      <Users className="size-3.5" />
-                      Nuevos Min ({publicSubmissions.filter(item => item.form_type === "new_ministry").length})
-                    </TabsTrigger>
-                    <TabsTrigger value="project_postulation" className="rounded-full flex gap-1.5 items-center">
-                      <Briefcase className="size-3.5" />
-                      Proyectos ({publicSubmissions.filter(item => item.form_type === "project_postulation").length})
-                    </TabsTrigger>
-                  </TabsList>
+                  <div className="w-full sm:w-auto overflow-x-auto scrollbar-none pb-1 sm:pb-0">
+                    <TabsList className="rounded-full font-bold text-xs uppercase tracking-wider bg-muted p-1 inline-flex min-w-max">
+                      <TabsTrigger value="stand_inscription" className="rounded-full flex gap-1.5 items-center">
+                        <Store className="size-3.5" />
+                        Stands ({publicSubmissions.filter(item => item.form_type === "stand_inscription").length})
+                      </TabsTrigger>
+                      <TabsTrigger value="new_ministry" className="rounded-full flex gap-1.5 items-center">
+                        <Users className="size-3.5" />
+                        Nuevos Min ({publicSubmissions.filter(item => item.form_type === "new_ministry").length})
+                      </TabsTrigger>
+                      <TabsTrigger value="project_postulation" className="rounded-full flex gap-1.5 items-center">
+                        <Briefcase className="size-3.5" />
+                        Proyectos ({publicSubmissions.filter(item => item.form_type === "project_postulation").length})
+                      </TabsTrigger>
+                    </TabsList>
+                  </div>
                   
                   {/* CSV Export Buttons for each tab */}
                   <div className="flex gap-2">
