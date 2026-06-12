@@ -52,6 +52,7 @@ export async function middleware(request: NextRequest) {
     "/api/admin/ministries-access",
     "/api/admin/ministries",
     "/api/admin/public-submissions",
+    "/api/admin/survey-submissions",
     "/api/results/me",
   ];
 
@@ -95,6 +96,10 @@ export async function middleware(request: NextRequest) {
     return deny(request, 403, "Sin permisos para ver respuestas publicas.");
   }
 
+  if (path.startsWith("/api/admin/survey-submissions") && session.role !== "admin") {
+    return deny(request, 403, "Sin permisos para gestionar respuestas de encuestas.");
+  }
+
   return NextResponse.next();
 }
 
@@ -110,7 +115,9 @@ export const config = {
     "/api/admin/ministries-access",
     "/api/admin/ministries",
     "/api/admin/public-submissions",
+    "/api/admin/survey-submissions",
     "/api/results/me",
   ],
 };
+
 

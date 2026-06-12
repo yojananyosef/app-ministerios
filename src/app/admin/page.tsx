@@ -269,6 +269,26 @@ export default function AdminPage() {
     }
   };
 
+  const deleteSurveySubmission = async (id: string) => {
+    if (!confirm("¿Estás seguro de que deseas eliminar esta respuesta? Esta acción es irreversible y recalculará las métricas del panel.")) {
+      return;
+    }
+    try {
+      const response = await fetch(`/api/admin/survey-submissions?id=${id}`, {
+        method: "DELETE",
+      });
+      const body = await response.json();
+      if (response.ok && body.ok) {
+        setRows((prev) => prev.filter((item) => item.id !== id));
+        toast.success("Respuesta de encuesta eliminada exitosamente.");
+      } else {
+        toast.error(body.message || "No fue posible eliminar la respuesta.");
+      }
+    } catch (err) {
+      toast.error("Error inesperado al eliminar la respuesta.");
+    }
+  };
+
   const downloadBase64File = (base64Content: string, fileName: string) => {
     const link = document.createElement("a");
     link.href = base64Content;
@@ -1019,6 +1039,7 @@ export default function AdminPage() {
                       <TableHead>Ges</TableHead>
                       <TableHead>Esp</TableHead>
                       <TableHead>Total</TableHead>
+                      <TableHead className="w-[100px] text-right">Acción</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1032,6 +1053,18 @@ export default function AdminPage() {
                         <TableCell className="font-semibold">{item.dimensionScores.gestion ?? 0}</TableCell>
                         <TableCell className="font-semibold">{item.dimensionScores.espiritualidad ?? 0}</TableCell>
                         <TableCell className="font-bold">{item.totalScore}</TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            className="h-8 w-8 text-destructive hover:bg-destructive/10 rounded-full"
+                            onClick={() => deleteSurveySubmission(item.id)}
+                            title="Eliminar respuesta"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { Badge } from "@/components/ui/badge";
@@ -62,6 +62,14 @@ export default function EncuestaPage() {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
+  const questionTitleRef = useRef<HTMLHeadingElement>(null);
+
+  // Focus the question header when the step changes to assist screen readers
+  useEffect(() => {
+    if (currentStep > 0 && questionTitleRef.current) {
+      questionTitleRef.current.focus();
+    }
+  }, [currentStep]);
 
   const steps = useMemo<StepItem[]>(() => {
     const introStep: StepItem = {
@@ -347,6 +355,19 @@ export default function EncuestaPage() {
       <AppHeader />
       <main className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
         <section className="relative rounded-3xl border border-border bg-card p-5 shadow-xl shadow-primary/10 sm:p-7">
+          {/* Announcer for screen readers */}
+          <div className="sr-only" aria-live="polite">
+            {activeStep ? (
+              activeStep.type === "intro" ? (
+                "Introducción a la encuesta cargada."
+              ) : activeStep.type === "question" ? (
+                `Pregunta de la dimensión ${getDimensionLabel(activeStep.dimension)}. ${activeStep.text}`
+              ) : (
+                `Pregunta de contexto. ${activeStep.label}`
+              )
+            ) : null}
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
             <div className="min-w-0">
               <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-primary">
@@ -422,16 +443,23 @@ export default function EncuestaPage() {
               <p className="text-xs font-bold uppercase tracking-wider text-primary">
                 Contexto previo
               </p>
-              <h2 className="mt-2 text-lg font-extrabold text-foreground">
+              <h2
+                id={`q-${activeStep.id}`}
+                ref={questionTitleRef}
+                tabIndex={-1}
+                className="mt-2 text-lg font-extrabold text-foreground focus:outline-none scroll-mt-20"
+              >
                 {activeStep.label}
               </h2>
-              <div className="mt-4 grid gap-2">
+              <div role="radiogroup" aria-labelledby={`q-${activeStep.id}`} className="mt-4 grid gap-2">
                 {activeStep.options.map((option) => {
                   const selected = demographics[activeStep.id] === option;
                   return (
                     <Button
                       key={option}
                       type="button"
+                      role="radio"
+                      aria-checked={selected}
                       variant={selected ? "default" : "outline"}
                       onClick={() =>
                         setDemographics((prev) => ({
@@ -458,16 +486,23 @@ export default function EncuestaPage() {
               <p className="text-xs font-bold uppercase tracking-wider text-primary">
                 Antes de la encuesta oficial
               </p>
-              <h2 className="mt-2 text-lg font-extrabold text-foreground">
+              <h2
+                id={`q-${activeStep.id}`}
+                ref={questionTitleRef}
+                tabIndex={-1}
+                className="mt-2 text-lg font-extrabold text-foreground focus:outline-none scroll-mt-20"
+              >
                 {activeStep.label}
               </h2>
-              <div className="mt-4 grid gap-2">
+              <div role="radiogroup" aria-labelledby={`q-${activeStep.id}`} className="mt-4 grid gap-2">
                 {activeStep.options.map((option) => {
                   const selected = feStudyAnswers[activeStep.id] === option;
                   return (
                     <Button
                       key={option}
                       type="button"
+                      role="radio"
+                      aria-checked={selected}
                       variant={selected ? "default" : "outline"}
                       onClick={() =>
                         setFeStudyAnswers((prev) => ({
@@ -503,17 +538,24 @@ export default function EncuestaPage() {
                 </Badge>
               </div>
 
-              <h2 className="mt-3 text-lg font-extrabold leading-7 text-foreground sm:text-xl">
+              <h2
+                id={`q-${activeStep.id}`}
+                ref={questionTitleRef}
+                tabIndex={-1}
+                className="mt-3 text-lg font-extrabold leading-7 text-foreground sm:text-xl focus:outline-none scroll-mt-20"
+              >
                 {activeStep.text}
               </h2>
 
-              <div className="mt-5 grid gap-2">
+              <div role="radiogroup" aria-labelledby={`q-${activeStep.id}`} className="mt-5 grid gap-2">
                 {LIKERT_OPTIONS.map((option) => {
                   const selected = answers[activeStep.id] === option;
                   return (
                     <Button
                       key={option}
                       type="button"
+                      role="radio"
+                      aria-checked={selected}
                       variant={selected ? "default" : "outline"}
                       onClick={() =>
                         setAnswers((prev) => ({
