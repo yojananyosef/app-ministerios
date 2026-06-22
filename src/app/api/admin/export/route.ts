@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { DEMOGRAPHIC_QUESTIONS, FE_STUDY_QUESTIONS } from "@/lib/survey-data";
+import { DEMOGRAPHIC_QUESTIONS, FE_STUDY_QUESTIONS, SURVEY_QUESTIONS } from "@/lib/survey-data";
 import { logAuditEvent } from "@/lib/server/audit";
 import { getSupabaseAdminClient } from "@/lib/server/supabase";
 import { readSessionFromCookie } from "@/lib/server/session";
@@ -16,6 +16,7 @@ type ExportSubmission = {
   dimension_scores: Record<string, number> | null;
   total_score: number;
   total_max: number;
+  answers: Record<string, string> | null;
 };
 
 type ExportRecord = {
@@ -33,10 +34,11 @@ type ExportRecord = {
   maximo: number;
   porcentaje: string;
   detalle_dimension_json: string;
+  [key: string]: any;
 };
 
 type ExportColumn = {
-  key: keyof ExportRecord;
+  key: string;
   header: string;
   width: number;
 };
@@ -49,7 +51,7 @@ type ExportInsightOption = {
 };
 
 type ExportInsight = {
-  block: "Estudio FE" | "Demografia";
+  block: string;
   questionId: string;
   questionLabel: string;
   baseCount: number;
@@ -93,6 +95,34 @@ const LEADER_COLUMNS: ExportColumn[] = [
   { key: "porcentaje", header: "%", width: 10 },
 ];
 
+const DEMO_COLUMNS: ExportColumn[] = DEMOGRAPHIC_QUESTIONS.map((q) => ({
+  key: q.id,
+  header: q.label,
+  width: 32,
+}));
+
+const FE_COLUMNS: ExportColumn[] = FE_STUDY_QUESTIONS.map((q) => ({
+  key: q.id,
+  header: q.label,
+  width: 32,
+}));
+
+const SURVEY_COLUMNS: ExportColumn[] = SURVEY_QUESTIONS.map((q) => ({
+  key: q.id,
+  header: q.text,
+  width: 32,
+}));
+
+function getExcelColumnName(colIndex: number): string {
+  let columnName = "";
+  while (colIndex > 0) {
+    const remainder = (colIndex - 1) % 26;
+    columnName = String.fromCharCode(65 + remainder) + columnName;
+    colIndex = Math.floor((colIndex - remainder) / 26);
+  }
+  return columnName;
+}
+
 function splitOption(option: string) {
   const match = option.match(/^([A-D])\)\s*(.*)$/);
   if (!match) {
@@ -108,17 +138,31 @@ function splitOption(option: string) {
 function buildQuestionInsights(rows: ExportSubmission[]): ExportInsight[] {
   const definitions = [
     ...FE_STUDY_QUESTIONS.map((question) => ({
-      block: "Estudio FE" as const,
+      block: "Estudio FE",
       id: question.id,
       label: question.label,
       options: question.options,
     })),
     ...DEMOGRAPHIC_QUESTIONS.map((question) => ({
-      block: "Demografia" as const,
+      block: "Demografía",
       id: question.id,
       label: question.label,
       options: question.options,
     })),
+    ...SURVEY_QUESTIONS.map((question) => {
+      const dimLabelMap: Record<string, string> = {
+        ministerio: "Ministerio",
+        mision: "Misión",
+        gestion: "Gestión",
+        espiritualidad: "Espiritualidad",
+      };
+      return {
+        block: dimLabelMap[question.dimension] || question.dimension,
+        id: question.id,
+        label: question.text,
+        options: ["Nunca", "Raramente", "A veces", "Con frecuencia", "Siempre"],
+      };
+    }),
   ];
 
   return definitions.map((question) => {
@@ -130,7 +174,7 @@ function buildQuestionInsights(rows: ExportSubmission[]): ExportInsight[] {
     let withoutAnswer = 0;
 
     rows.forEach((row) => {
-      const answer = row.demographics?.[question.id];
+      const answer = row.demographics?.[question.id] || row.answers?.[question.id];
       if (!answer) {
         withoutAnswer += 1;
         return;
@@ -195,7 +239,7 @@ function normalizeRows(data: ExportSubmission[]): ExportRecord[] {
       hour12: true,
     });
 
-    return {
+    const record: ExportRecord = {
       fecha: fechaFormato,
       fecha_iso: row.created_at,
       ministerio: row.ministry_name,
@@ -211,6 +255,20 @@ function normalizeRows(data: ExportSubmission[]): ExportRecord[] {
       porcentaje,
       detalle_dimension_json: JSON.stringify(ds),
     };
+
+    if (row.demographics) {
+      Object.entries(row.demographics).forEach(([key, val]) => {
+        record[key] = val;
+      });
+    }
+
+    if (row.answers) {
+      Object.entries(row.answers).forEach(([key, val]) => {
+        record[key] = val;
+      });
+    }
+
+    return record;
   });
 }
 
@@ -230,9 +288,10 @@ async function buildStyledXlsx(
   });
 
   const colCount = columns.length;
-  const titleRange = `A1:${String.fromCharCode(64 + colCount)}1`;
-  const subtitleRange = `A2:${String.fromCharCode(64 + colCount)}2`;
-  const metaRange = `A3:${String.fromCharCode(64 + colCount)}3`;
+  const lastColName = getExcelColumnName(colCount);
+  const titleRange = `A1:${lastColName}1`;
+  const subtitleRange = `A2:${lastColName}2`;
+  const metaRange = `A3:${lastColName}3`;
 
   sheet.mergeCells(titleRange);
   sheet.mergeCells(subtitleRange);
@@ -333,7 +392,8 @@ async function buildStyledXlsx(
     scoreKeys.forEach((key) => {
       const colIndex = columns.findIndex((col) => col.key === key);
       if (colIndex >= 0) {
-        const formula = `AVERAGE(${String.fromCharCode(65 + colIndex)}6:${String.fromCharCode(65 + colIndex)}${5 + records.length})`;
+        const colLetter = getExcelColumnName(colIndex + 1);
+        const formula = `AVERAGE(${colLetter}6:${colLetter}${5 + records.length})`;
         const cell = summaryRow.getCell(colIndex + 1);
         cell.value = { formula, result: 0 };
         cell.numFmt = "0.00";
@@ -342,7 +402,7 @@ async function buildStyledXlsx(
     });
   }
 
-  const insightSheet = workbook.addWorksheet("Panorama FE y Demografia", {
+  const insightSheet = workbook.addWorksheet("Distribución de Respuestas", {
     properties: { defaultRowHeight: 20 },
     views: [{ state: "frozen", ySplit: 3 }],
   });
@@ -361,7 +421,7 @@ async function buildStyledXlsx(
 
   insightSheet.mergeCells("A1:I1");
   insightSheet.getCell("A1").value =
-    "Panorama Completo: Estudio FE + Demografia";
+    "Panorama Completo: Distribución de Respuestas del Diagnóstico";
   insightSheet.getCell("A1").font = { size: 14, bold: true, color: { argb: "FFFFFFFF" } };
   insightSheet.getCell("A1").fill = {
     type: "pattern",
@@ -373,8 +433,8 @@ async function buildStyledXlsx(
   insightSheet.mergeCells("A2:I2");
   insightSheet.getCell("A2").value =
     actorRole === "admin"
-      ? "Incluye distribucion por alternativa para decisiones administrativas integrales"
-      : "Incluye distribucion por alternativa en el alcance permitido por liderazgo";
+      ? "Incluye distribución por alternativa para decisiones administrativas integrales"
+      : "Incluye distribución por alternativa en el alcance permitido por liderazgo";
   insightSheet.getCell("A2").font = { size: 10, color: { argb: "FF334155" } };
 
   const insightHeader = insightSheet.addRow([
@@ -664,7 +724,7 @@ async function buildStyledPdf(
         height: 30,
         color: rgb(0.11, 0.31, 0.85),
       });
-      insightPage.drawText("Panorama FE y Demografia", {
+      insightPage.drawText("Distribución de Respuestas", {
         x: marginX + 10,
         y: insightPage.getHeight() - 52,
         size: 13,
@@ -672,7 +732,7 @@ async function buildStyledPdf(
         color: rgb(1, 1, 1),
       });
       insightPage.drawText(
-        "Distribucion por alternativa para apoyo en toma de decisiones",
+        "Distribución por alternativa para apoyo en toma de decisiones",
         {
           x: marginX + 10,
           y: insightPage.getHeight() - 66,
@@ -774,6 +834,7 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const format = url.searchParams.get("format") ?? "xlsx";
+  const ministryId = url.searchParams.get("ministryId") || url.searchParams.get("ministry_id");
 
   const supabase = getSupabaseAdminClient();
 
@@ -791,12 +852,14 @@ export async function GET(request: Request) {
   const query = supabase
     .from("survey_submissions")
     .select(
-      "created_at,ministry_name,role,participant,demographics,dimension_scores,total_score,total_max,ministry_id",
+      "created_at,ministry_name,role,participant,demographics,answers,dimension_scores,total_score,total_max,ministry_id",
     )
     .order("created_at", { ascending: false });
 
   if (session.role === "leader") {
     query.eq("ministry_id", session.ministryId);
+  } else if (session.role === "admin" && ministryId && ministryId !== "all") {
+    query.eq("ministry_id", ministryId);
   }
 
   const { data, error } = await query;
@@ -812,6 +875,12 @@ export async function GET(request: Request) {
   const records = normalizeRows(submissions);
   const insights = buildQuestionInsights(submissions);
   const columns = session.role === "admin" ? ADMIN_COLUMNS : LEADER_COLUMNS;
+  const sheetColumns = [
+    ...columns,
+    ...DEMO_COLUMNS,
+    ...FE_COLUMNS,
+    ...SURVEY_COLUMNS,
+  ];
 
   if (format === "pdf") {
     const pdfBytes = await buildStyledPdf(records, columns, session.role, insights);
@@ -836,7 +905,7 @@ export async function GET(request: Request) {
   }
 
   if (format === "xlsx") {
-    const buffer = await buildStyledXlsx(records, columns, session.role, insights);
+    const buffer = await buildStyledXlsx(records, sheetColumns, session.role, insights);
     const xlsxPayload = toPlainArrayBuffer(new Uint8Array(buffer));
 
     await logAuditEvent({

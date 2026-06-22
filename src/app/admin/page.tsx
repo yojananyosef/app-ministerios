@@ -719,10 +719,10 @@ export default function AdminPage() {
 
   const exportXlsx = async () => {
     try {
-      const response = await fetch("/api/admin/export?format=xlsx");
+      const response = await fetch(`/api/admin/export?format=xlsx&ministryId=${selectedMinistryId}`);
       if (!response.ok) throw new Error("Export backend no disponible");
       const blob = await response.blob();
-      triggerDownload(blob, "reporte_ministerios_detallado.xlsx");
+      triggerDownload(blob, `reporte_ministerios_detallado_${selectedMinistryId}.xlsx`);
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "No se pudo exportar XLSX.");
     }
@@ -730,10 +730,10 @@ export default function AdminPage() {
 
   const exportPdf = async () => {
     try {
-      const response = await fetch("/api/admin/export?format=pdf");
+      const response = await fetch(`/api/admin/export?format=pdf&ministryId=${selectedMinistryId}`);
       if (!response.ok) throw new Error("Export backend no disponible");
       const blob = await response.blob();
-      triggerDownload(blob, "reporte_ministerios_detallado.pdf");
+      triggerDownload(blob, `reporte_ministerios_detallado_${selectedMinistryId}.pdf`);
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "No se pudo exportar PDF.");
     }
