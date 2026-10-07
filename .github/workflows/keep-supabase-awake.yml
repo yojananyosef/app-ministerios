@@ -1,0 +1,42 @@
+name: Keep Supabase awake
+
+# Vercel's Hobby plan only fires cron jobs once per day, and a single missed or
+# slow ping is enough for a free Supabase project to fall asleep. This workflow
+# pings every 6 hours so the project never reaches the inactivity window.
+on:
+  schedule:
+    # 00:00, 06:00, 12:00, 18:00 UTC
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Optional: only needed if CRON_SECRET is set on the Vercel project.
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Ping keep-alive endpoint
+        run: |
+          set -euo pipefail
+          URL="https://appministerios.vercel.app/api/cron/keep-alive"
+          AUTH=()
+          if [ -n "${CRON_SECRET:-}" ]; then
+            AUTH=(-H "Authorization: Bearer $CRON_SECRET")
+          fi
+          for attempt in 1 2 3; do
+            echo "Intento $attempt contra $URL"
+            RESPONSE=$(curl -sS --max-time 30 "${AUTH[@]}" -w '\n%{http_code}' "$URL" || echo "000")
+            CODE=$(printf '%s' "$RESPONSE" | tail -n1)
+            BODY=$(printf '%s' "$RESPONSE" | sed '$d')
+            echo "HTTP $CODE"
+            echo "$BODY" | head -c 500; echo
+            if [ "$CODE" = "200" ] && printf '%s' "$BODY" | grep -q '"ok":true'; then
+              echo "Base de datos activa."
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::Supabase no responde tras 3 intentos; probablemente está pausada."
+          exit 1

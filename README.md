@@ -99,11 +99,41 @@ Nota: si defines ADMIN_PASSWORD en variables de entorno, ese valor reemplaza la 
 ## Variables de entorno
 
 - SESSION_SECRET (obligatoria para firma de sesion en servidor)
+- CRON_SECRET (opcional; si se define, el endpoint keep-alive exige `Authorization: Bearer <valor>`)
 - ADMIN_PASSWORD (clave de rol admin en servidor)
 - ADMIN_USERNAME (usuario admin de fundacion, por defecto fundacionfe)
 - NEXT_PUBLIC_SUPABASE_URL
 - NEXT_PUBLIC_SUPABASE_ANON_KEY
 - SUPABASE_SERVICE_ROLE_KEY
+
+## Base de datos en pausa
+
+Supabase pausa los proyectos del plan gratuito tras una ventana de inactividad. El proyecto
+debe recibir trafico al menos una vez al dia para no entrar en ese estado.
+
+El keep-alive vive en `GET /api/cron/keep-alive` y funciona en dos capas:
+
+1. **Cron de Vercel** (`vercel.json`): una vez al dia a las 12:00 UTC. El plan Hobby solo
+   permite una ejecucion diaria, asi que por si solo es insuficiente.
+2. **Workflow de GitHub Actions** (`.github/workflows/keep-supabase-awake.yml`): cada 6 horas.
+   Es la capa que realmente sostiene el proyecto, ya que no depende del limite de Vercel.
+
+Detalles importantes del endpoint:
+
+- Responde siempre HTTP 200 e informa el resultado en el cuerpo (`ok`, `schemaReady`).
+  Asi un monitor externo distingue "endpoint caido" de "base de datos pausada".
+- Hace hasta 3 intentos con backoff y timeout de 8s por intento, porque un proyecto
+  pausado tarda varios segundos en responder al despertar.
+- Sondea la raiz de PostgREST y no una tabla, para que siga funcionando aunque el schema
+  este vacio o la cache de esquema este fria.
+- `schemaReady: false` indica que la base responde pero le faltan las tablas. En ese caso
+  hay que ejecutar `supabase/restore.sql` en el SQL Editor.
+
+Verificacion rapida:
+
+```bash
+curl -s https://appministerios.vercel.app/api/cron/keep-alive
+```
 
 ## Ejecucion
 
